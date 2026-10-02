@@ -1,0 +1,140 @@
+%%{init: {'theme':'redux', 'themeVariables': {
+  'fontSize':'24px',
+  'fontFamily':'Segoe UI, Roboto, sans-serif'
+}}}%%
+flowchart TD
+
+%% =========================================================
+%% FASE 1 - AQUISIÇÃO DE SINAIS
+%% =========================================================
+subgraph FASE1["1. CAPTURA DE GRANDEZAS FÍSICAS (SENSORES)"]
+    direction LR
+    A1["Nível do Reservatório<br/>(Distância até a Lâmina d'Água)"]
+    S1["Sensor JSN-SR04T<br/>(Pulso Trigger / Echo - Resolução 1 cm)"]
+    A2["Fluxo de Água na Entrada<br/>(Tubulação de Reposição)"]
+    S2["Sensor de Vazão YF-S201 (Entrada)<br/>(Pulsos por Flanco)"]
+    A3["Fluxo de Água na Saída<br/>(Tubulação de Consumo)"]
+    S3["Sensor de Vazão YF-S201 (Saída)<br/>(Pulsos por Flanco)"]
+    A4["Ambiente Interno do Case<br/>(Caixa Estanque IP65)"]
+    S4["Sensor DHT22<br/>(Temperatura e Umidade)"]
+
+    A1 -->|"Eco Ultrassônico"| S1
+    A2 -->|"Rotação Hall"| S2
+    A3 -->|"Rotação Hall"| S3
+    A4 -->|"Barramento 1-Wire"| S4
+end
+
+%% =========================================================
+%% FASE 2 - PRÉ-PROCESSAMENTO E HAL
+%% =========================================================
+subgraph FASE2["2. PRÉ-PROCESSAMENTO E HAL (FIRMWARE ESP32)"]
+    direction LR
+    H1["Driver Ultrassônico<br/>Converte tempo de eco em Distância (cm) e Volume (%)"]
+    H2["Driver de Vazão Entrada<br/>Contagem de Pulsos para Q_in (L/min)"]
+    H3["Driver de Vazão Saída<br/>Contagem de Pulsos para Q_out (L/min)"]
+    H4["Driver DHT22<br/>Leitura de Temp. (°C) e Umidade (%)"]
+end
+
+%% =========================================================
+%% FASE 3 - PERSISTÊNCIA LOCAL
+%% =========================================================
+subgraph FASE3["3. PERSISTÊNCIA EM MEMÓRIA LOCAL (RAM / FLASH)"]
+    direction LR
+    B1["Buffer Circular em Memória<br/>(Histórico Recente - Imune a Falhas Elétricas)"]
+    B2["Módulo de Auditoria e Logs<br/>(Registro de Falhas, Alertas e Acionamentos)"]
+end
+
+%% =========================================================
+%% FASE 4 - INTELIGÊNCIA EMBARCADA
+%% =========================================================
+subgraph FASE4["4. PROCESSAMENTO ANALÍTICO LOCAL (EDGE COMPUTING)"]
+    direction LR
+    P1["Algoritmo de Regressão Linear Simples<br/>Taxa de Consumo Média e t(esgotamento)"]
+    P2["Motor de ML e Regras Determinísticas<br/>Cruzamento ΔNível x (Q_in - Q_out) - Detecção de Vazamentos"]
+    P3["Módulo de Travas Lógicas de Segurança<br/>Bloqueio Incondicional contra Funcionamento a Seco"]
+end
+
+%% =========================================================
+%% FASE 5 - TOMADA DE DECISÃO E ATUAÇÃO
+%% =========================================================
+subgraph FASE5["5. TOMADA DE DECISÃO E ATUAÇÃO DE HARDWARE"]
+    direction LR
+    C1{"Condição Operacional"}
+    R1["GPIO 26 (Digital HIGH)<br/>Módulo Relé 5V"]
+    R2["Bloqueio Forçado da Bomba<br/>(Sinal LOW)"]
+    R3["GPIO 33 (Digital HIGH)<br/>Alertas Locais"]
+    M1["Bomba d'Água<br/>(Ligar / Desligar Reposição)"]
+    M2["Buzzer Ativo 5V e LED Indicador<br/>(Alerta Sonoro / Luminoso)"]
+end
+
+%% =========================================================
+%% FASE 6 - COMUNICAÇÃO E SERVIÇOS WEB
+%% =========================================================
+subgraph FASE6["6. COMUNICAÇÃO E SERVIÇOS DE REDE EMBARCADOS"]
+    direction LR
+    W1["Gerenciador de Data Payloads (JSON)"]
+    W2["Servidor Web Embarcado<br/>(ESPAsyncWebServer / WebSockets)"]
+    W3["Controlador Wi-Fi<br/>(Modo STA / Access Point)"]
+    W4["Módulo de Notificações Remotas<br/>(E-mail / Webhooks)"]
+end
+
+%% =========================================================
+%% FASE 7 - INTERFACE DO USUÁRIO
+%% =========================================================
+subgraph FASE7["7. INTERFACE DO USUÁRIO E VISUALIZAÇÃO"]
+    direction LR
+    UI1["Dashboard Web SPA<br/>Nível (cm/%), Vazão (L/min),<br/>Histórico (Dia/Semana/Mês), Previsão de Esgotamento"]
+    UI2["Notificações Push / Alertas Remotos<br/>(App / E-mail)"]
+end
+
+%% =========================================================
+%% FLUXO 1 - SENSORES PARA DRIVERS (HAL)
+%% =========================================================
+S1 -->|"Echo Digital (tratado p/ 3.3V)"| H1
+S2 -->|"Interrupção HW (GPIO 14)"| H2
+S3 -->|"Interrupção HW (GPIO 27)"| H3
+S4 -->|"Sinal Digital (GPIO 4)"| H4
+
+%% =========================================================
+%% FLUXO 2 - HAL PARA BUFFER
+%% =========================================================
+H1 & H2 & H3 & H4 -->|"Amostragem Periódica"| B1
+B1 --> B2
+
+%% =========================================================
+%% FLUXO 3 - PIPELINE DE INTELIGÊNCIA
+%% =========================================================
+B1 --> P1
+B1 --> P2
+P1 & P2 & B1 --> P3
+
+%% =========================================================
+%% FLUXO 4 - DECISÃO E ATUAÇÃO
+%% =========================================================
+P3 -->|"Comando do Motor de Regras"| C1
+C1 -->|"Nível Crítico e Sem Trava a Seco"| R1
+C1 -->|"Nível Vazio / Sem Entrada d'Água"| R2
+C1 -->|"Vazamento / Anomalia Detectada"| R3
+R1 -->|"Chaveamento de Carga"| M1
+R3 -->|"Sinal Sonoro / Luminoso"| M2
+
+%% =========================================================
+%% FLUXO 5 - REDE E SERVIÇOS WEB
+%% =========================================================
+P1 & P2 & P3 & B2 --> W1
+W1 --> W2
+W2 <-->|"Sockets TCP/IP Porta 80"| W3
+P2 -->|"Gatilho de Evento Crítico"| W4
+
+%% =========================================================
+%% FLUXO 6 - APLICAÇÃO E RETORNO
+%% =========================================================
+W3 <-->|"WebSockets / REST API"| UI1
+W4 --> UI2
+UI1 -->|"Sobrescrita / Controle Manual"| W3
+W3 -->|"Requisição Validada pelas Travas"| P3
+
+%% =========================================================
+%% ESTILO ORTOGONAL
+%% =========================================================
+linkStyle default curve: linear

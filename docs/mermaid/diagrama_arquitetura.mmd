@@ -1,0 +1,136 @@
+%%{init: {'theme':'redux', 'themeVariables': {
+  'fontSize':'24px',
+  'fontFamily':'Segoe UI, Roboto, sans-serif'
+}}}%%
+graph TB
+
+%% =========================================================
+%% ALIMENTACAO
+%% =========================================================
+subgraph FONTE["⚡ ALIMENTAÇÃO ELÉTRICA"]
+    direction LR
+    psu["Fonte Chaveada 5V / 2A<br/>Entrada 100-240 VAC para 5V DC"]
+end
+
+%% =========================================================
+%% CAMADA 4 - APLICACAO
+%% =========================================================
+subgraph CAMADA_APLICACAO["📱 4. CAMADA DE APLICAÇÃO E INTERFACE"]
+    direction LR
+    dash["Dashboard Web (HTTP e WebSockets)<br/>• Nível (cm / %)<br/>• Vazão Entrada e Saída (L/min)<br/>• Consumo Diário, Semanal e Mensal<br/>• Previsão até Esgotamento"]
+    config["Painel de Controle e Configuração<br/>• Definição de Limites e Parâmetros<br/>• Controle Manual com Trava de Segurança"]
+    notif["Sistema de Notificações Remotas<br/>• Alertas E-mail, Push e App"]
+end
+
+%% =========================================================
+%% CAMADA 3 - REDE
+%% =========================================================
+subgraph CAMADA_REDE["🌐 3. CAMADA DE REDE E COMUNICAÇÃO"]
+    direction LR
+    wifi["Rede Wi-Fi Local (IEEE 802.11 b/g/n)<br/>• Modo Estação (STA) e Access Point (AP)"]
+    proto["Protocolos de Transporte e Aplicação<br/>• HTTP Local, WebSockets e SMTP"]
+end
+
+%% =========================================================
+%% CAMADA 2 - FIRMWARE
+%% =========================================================
+subgraph CAMADA_FIRMWARE["🧠 2. CAMADA DE PROCESSAMENTO EMBARCADO (ESP32 Edge Computing)"]
+    direction LR
+
+    subgraph MOD_HAL["2.1 HAL e Drivers"]
+        direction TB
+        driver_gpio["Drivers GPIO e Interrupções<br/>(Leitura de Pulsos)"]
+        driver_adc["Tratamento de Sinais<br/>e Filtro Anti-Ruído"]
+    end
+
+    subgraph MOD_DADOS["2.2 Persistência Local"]
+        direction TB
+        buffer["Buffer Circular em Memória<br/>• Retenção anti-perda elétrica"]
+        audit["Registro de Eventos e Auditoria<br/>• Log de falhas, alertas e acionamentos"]
+    end
+
+    subgraph MOD_INTELIGENCIA["2.3 Inteligência e Automação"]
+        direction TB
+        regressao["Algoritmo Preditivo (Regressão Linear)<br/>• Estimativa de tempo até esgotamento"]
+        ml_regras["Motor de ML e Regras Lógicas<br/>• Detecção de vazamentos e anomalias"]
+        travas["Travas Lógicas e Mecânicas<br/>• Bloqueio contra acionamento a seco"]
+    end
+
+    subgraph MOD_COMM["2.4 Comunicação e Web"]
+        direction TB
+        webserver["Servidor Web Embarcado<br/>(Web Server Local)"]
+        api_rest["Gerenciador de Endpoints<br/>REST e Sockets"]
+    end
+end
+
+%% =========================================================
+%% CAMADA 1 - HARDWARE
+%% =========================================================
+subgraph CAMADA_HARDWARE["⚡ 1. CAMADA DE HARDWARE E PERIFÉRICOS"]
+    direction LR
+
+    subgraph SENSORES["Sensoriamento (Entradas Físicas)"]
+        direction TB
+        jsn["Sensor Ultrassônico JSN-SR04T<br/>(Nível IP67 - Trigger e Echo)"]
+        yf_in["Sensor de Vazão YF-S201 (Entrada)<br/>(Efeito Hall e Pulsos Digitais)"]
+        yf_out["Sensor de Vazão YF-S201 (Saída)<br/>(Efeito Hall e Pulsos Digitais)"]
+        dht["Sensor DHT22 (AM2302)<br/>(Temp. e Umidade - Barramento 1-Wire)"]
+    end
+
+    subgraph ATUADORES["Atuação e Alertas Locais (Saídas)"]
+        direction TB
+        rele["Módulo Relé 5V (1 Canal)<br/>(Isolamento Optoacoplado)"]
+        bomba["Bomba d'Água de Reposição"]
+        buzzer["Buzzer Ativo 5V e LED Indicador"]
+    end
+end
+
+%% =========================================================
+%% FLUXO DE ENERGIA
+%% =========================================================
+psu -.->|"5V DC"| CAMADA_FIRMWARE
+psu -.->|"5V DC"| SENSORES
+psu -.->|"5V DC"| rele
+
+%% =========================================================
+%% FLUXO SENSORES PARA HAL
+%% =========================================================
+jsn -->|"Trigger e Echo"| driver_gpio
+yf_in -->|"Interrupcao por pulsos"| driver_gpio
+yf_out -->|"Interrupcao por pulsos"| driver_gpio
+dht -->|"Barramento 1-Wire"| driver_gpio
+
+%% =========================================================
+%% PIPELINE INTERNO DO FIRMWARE
+%% =========================================================
+driver_gpio --> driver_adc
+driver_adc --> buffer
+buffer --> regressao
+buffer --> ml_regras
+ml_regras --> travas
+travas --> audit
+regressao --> api_rest
+ml_regras --> api_rest
+audit --> api_rest
+api_rest --> webserver
+
+%% =========================================================
+%% FLUXO DE ATUACAO
+%% =========================================================
+travas -->|"Sinal logico GPIO"| rele
+rele -->|"Chaveamento da carga AC"| bomba
+ml_regras -->|"Acionamento de alerta"| buzzer
+
+%% =========================================================
+%% FLUXO DE REDE E APLICACAO
+%% =========================================================
+webserver <-->|"Soquetes TCP/IP"| proto
+proto <-->|"Enlace"| wifi
+wifi <-->|"Cliente"| dash
+wifi <-->|"Cliente"| config
+proto -->|"SMTP"| notif
+
+%% =========================================================
+%% ESTILO ORTOGONAL
+%% =========================================================
+linkStyle default curve: linear

@@ -1,0 +1,125 @@
+%%{init: {'theme':'redux', 'themeVariables': {
+  'fontSize':'24px',
+  'fontFamily':'Segoe UI, Roboto, sans-serif'
+}}}%%
+flowchart TB
+
+%% ============================
+%% ALIMENTACAO
+%% ============================
+subgraph ALIM["⚡ SUBSISTEMA DE ALIMENTAÇÃO"]
+    direction LR
+    fonte["Fonte 5 V / 2 A<br/>100-240 VAC"]
+end
+
+%% ============================
+%% SENSORIAMENTO
+%% ============================
+subgraph SENS["📡 SENSORIAMENTO - ENTRADAS"]
+    direction LR
+    nivel["🌊 JSN-SR04T<br/><b>Nível do Reservatório</b><br/>Medição ultrassônica"]
+    vazao_in["➡️ YF-S201<br/><b>Vazão de Entrada</b><br/>Pulsos digitais"]
+    vazao_out["⬅️ YF-S201<br/><b>Vazão de Saída</b><br/>Pulsos digitais"]
+    ambiente["🌡️ DHT22<br/><b>Ambiente Interno</b><br/>Temperatura • Umidade"]
+end
+
+%% ============================
+%% NUCLEO EMBARCADO
+%% ============================
+subgraph CORE["🧠 NÚCLEO EMBARCADO - ESP32 DEVKIT V1"]
+    direction TB
+    subgraph ACQ["1 - AQUISIÇÃO E PRÉ-PROCESSAMENTO"]
+        direction LR
+        aquisicao["Aquisição de Sinais<br/><b>GPIO • Interrupções</b>"]
+        calibracao["Tratamento e Calibração<br/><b>Validação • Conversão</b>"]
+        buffer["Buffer Circular<br/><b>Retenção Temporária</b>"]
+    end
+    subgraph INT["2 - INTELIGÊNCIA E DIAGNÓSTICO"]
+        direction LR
+        regressao["📈 Modelo Preditivo<br/><b>Regressão</b><br/>Previsão de Esgotamento"]
+        regras["⚙️ Motor de Regras<br/><b>Lógica Determinística</b><br/>Condições Operacionais"]
+        anomalias["🔎 Detecção de Anomalias<br/><b>Modelo ML</b><br/>Vazamentos • Comportamentos Atípicos"]
+    end
+    subgraph CTRL["3 - DECISÃO E SEGURANÇA"]
+        direction LR
+        estado["Estado do Sistema<br/><b>Nível • Vazão • Ambiente</b>"]
+        decisao["Lógica de Controle<br/><b>Decisão de Acionamento</b>"]
+        travas["🛡️ Travas de Segurança<br/><b>Proteção contra operação a seco</b>"]
+    end
+    subgraph SERV["4 - SERVIÇOS E TELEMETRIA"]
+        direction LR
+        api["API / Gerenciamento<br/><b>Dados e Comandos</b>"]
+        webserver["🌐 Servidor Web Local<br/><b>Dashboard • Telemetria</b>"]
+    end
+end
+
+%% ============================
+%% SAIDAS
+%% ============================
+subgraph OUTPUTS["SAÍDAS DO SISTEMA"]
+    direction LR
+    subgraph ATUACAO["⚙️ ATUAÇÃO"]
+        direction TB
+        rele["Módulo Relé 5 V<br/><b>Interface de Potência</b>"]
+        bomba["💧 Bomba / Solenóide<br/><b>Controle Hidráulico</b>"]
+        alerta["🔔 Buzzer / LED<br/><b>Alerta Local</b>"]
+    end
+    subgraph COM["📡 COMUNICAÇÃO E INTERFACE"]
+        direction TB
+        wifi["Wi-Fi<br/><b>Rede Local</b>"]
+        dashboard["📱 Dashboard Web<br/><b>Monitoramento • Alertas • Controle</b>"]
+    end
+end
+
+%% ============================
+%% FLUXO DOS SENSORES
+%% ============================
+nivel -->|"Distância"| aquisicao
+vazao_in -->|"Pulsos"| aquisicao
+vazao_out -->|"Pulsos"| aquisicao
+ambiente -->|"Dados digitais"| aquisicao
+
+%% ============================
+%% PIPELINE INTERNO
+%% ============================
+aquisicao --> calibracao
+calibracao --> buffer
+buffer --> regressao
+buffer --> regras
+buffer --> anomalias
+regressao --> estado
+regras --> estado
+anomalias --> estado
+estado --> decisao
+decisao --> travas
+estado --> api
+regressao --> api
+anomalias --> api
+api --> webserver
+
+%% ============================
+%% ATUACAO
+%% ============================
+travas -->|"GPIO"| rele
+rele -->|"Acionamento"| bomba
+decisao -->|"Evento de alerta"| alerta
+anomalias -->|"Anomalia detectada"| alerta
+
+%% ============================
+%% COMUNICACAO
+%% ============================
+webserver --> wifi
+wifi --> dashboard
+dashboard -.->|"Comandos autorizados"| api
+
+%% ============================
+%% ALIMENTACAO
+%% ============================
+fonte -.->|"5 V DC"| CORE
+fonte -.->|"5 V DC"| SENS
+fonte -.->|"5 V DC"| rele
+
+%% ============================
+%% ESTILO ORTOGONAL
+%% ============================
+linkStyle default curve: linear
