@@ -1,0 +1,24 @@
+# PlatformIO
+.pio/
+.pioenvs/
+.piolibdeps/
+
+# CMake / testes nativos
+build/
+cmake-build-*/
+Testing/
+
+# Editores e sistema
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Temporários
+tmp/
+*.log
+*.pyc
+__pycache__/
+
+# Segredos locais de Wi-Fi
+include/secrets.h
