@@ -16,6 +16,7 @@ Thumbs.db
 
 # Temporários
 tmp/
+.venv/
 *.log
 *.pyc
 __pycache__/

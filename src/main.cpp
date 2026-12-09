@@ -1,11 +1,14 @@
 #include <Arduino.h>
 #include <DHT.h>
 #include <Preferences.h>
+#include <WebServer.h>
 #include <WiFi.h>
+#include <ArduinoJson.h>
 
 #include <cmath>
 
 #include "simaqua/Controller.h"
+#include "simaqua/Dashboard.h"
 #include "simaqua/HardwareConfig.h"
 
 #if __has_include("secrets.h")
@@ -13,6 +16,8 @@
 #else
 constexpr char WIFI_SSID[] = "";
 constexpr char WIFI_PASSWORD[] = "";
+constexpr char AP_PASSWORD[] = "simaqua-demo";
+constexpr char CONTROL_TOKEN[] = "";
 #endif
 
 namespace {
@@ -23,10 +28,160 @@ namespace hw = simaqua::hardware;
 Controller controller;
 DHT dht(hw::kDhtPin, DHT22);
 Preferences preferences;
+WebServer server(80);
 volatile std::uint32_t inflowPulses = 0;
 volatile std::uint32_t outflowPulses = 0;
 std::uint32_t lastSampleMs = 0;
 std::uint32_t lastPersistenceMs = 0;
+
+void sendStatus() {
+  const auto& s = controller.snapshot();
+  JsonDocument json;
+  json["version"] = SIMAQUA_VERSION;
+  json["simulation"] = static_cast<bool>(SIMAQUA_SIMULATION);
+  json["state"] = Controller::stateName(s.state);
+  json["volume_l"] = s.volumeLiters;
+  json["level_percent"] = s.levelPercent;
+  json["inflow_lpm"] = s.inflowLpm;
+  json["outflow_lpm"] = s.outflowLpm;
+  json["net_consumption_lpm"] = s.netConsumptionLpm;
+  json["autonomy_h"] = s.autonomyHours;
+  json["consumed_l"] = s.consumedLiters;
+  json["supplied_l"] = s.suppliedLiters;
+  json["alert"] = s.leakSuspected ? "vazamento provável" : "";
+  json["temperature_c"] = s.temperatureC;
+  json["humidity_percent"] = s.humidityPercent;
+  json["level_valid"] = s.levelValid;
+  json["environment_valid"] = s.environmentValid;
+  json["leak_suspected"] = s.leakSuspected;
+  json["pump_requested"] = s.pumpRequested;
+  json["pump_enabled"] = s.pumpEnabled;
+  String payload;
+  serializeJson(json, payload);
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(200, "application/json", payload);
+}
+
+void sendMessage(int status, const char* message) {
+  JsonDocument json;
+  json["message"] = message;
+  String payload;
+  serializeJson(json, payload);
+  server.send(status, "application/json", payload);
+}
+
+void sendConfig() {
+  const auto& c = controller.config();
+  JsonDocument json;
+  json["tank_height_cm"] = c.tankHeightCm;
+  json["tank_capacity_l"] = c.tankCapacityLiters;
+  json["critical_volume_l"] = c.criticalVolumeLiters;
+  json["low_level_hysteresis_l"] = c.lowLevelHysteresisLiters;
+  json["leak_flow_threshold_lpm"] = c.leakFlowThresholdLpm;
+  json["leak_confirmation_ms"] = c.leakConfirmationMs;
+  String payload;
+  serializeJson(json, payload);
+  server.sendHeader("Cache-Control", "no-store");
+  server.send(200, "application/json", payload);
+}
+
+bool readFloatArg(const char* name, float& destination) {
+  if (!server.hasArg(name)) return true;
+  char* end = nullptr;
+  const String value = server.arg(name);
+  const float parsed = strtof(value.c_str(), &end);
+  if (end == value.c_str() || *end != '\0' || !std::isfinite(parsed)) {
+    return false;
+  }
+  destination = parsed;
+  return true;
+}
+
+void persistConfig(const simaqua::Config& config) {
+  preferences.putFloat("tank_height", config.tankHeightCm);
+  preferences.putFloat("tank_capacity", config.tankCapacityLiters);
+  preferences.putFloat("critical_volume", config.criticalVolumeLiters);
+  preferences.putFloat("low_hysteresis", config.lowLevelHysteresisLiters);
+  preferences.putFloat("leak_threshold", config.leakFlowThresholdLpm);
+  preferences.putUInt("leak_confirm", config.leakConfirmationMs);
+}
+
+void handleConfigRequest() {
+  if (strlen(CONTROL_TOKEN) < 8 || !server.hasArg("token") ||
+      server.arg("token") != CONTROL_TOKEN) {
+    sendMessage(403, "token local inválido ou não configurado");
+    return;
+  }
+  auto config = controller.config();
+  if (!readFloatArg("tank_height_cm", config.tankHeightCm) ||
+      !readFloatArg("tank_capacity_l", config.tankCapacityLiters) ||
+      !readFloatArg("critical_volume_l", config.criticalVolumeLiters) ||
+      !readFloatArg("low_level_hysteresis_l", config.lowLevelHysteresisLiters) ||
+      !readFloatArg("leak_flow_threshold_lpm", config.leakFlowThresholdLpm) ||
+      !server.hasArg("tank_height_cm") || !server.hasArg("tank_capacity_l")) {
+    sendMessage(400, "calibração inválida ou incompleta");
+    return;
+  }
+  if (server.hasArg("leak_confirmation_ms")) {
+    const long parsed = server.arg("leak_confirmation_ms").toInt();
+    if (parsed < 1) {
+      sendMessage(400, "tempo de confirmação inválido");
+      return;
+    }
+    config.leakConfirmationMs = static_cast<std::uint32_t>(parsed);
+  }
+  controller.setConfig(config);
+  persistConfig(controller.config());
+  sendMessage(200, "calibração salva");
+}
+
+void handlePumpRequest() {
+  if (strlen(CONTROL_TOKEN) < 8 || !server.hasArg("token") ||
+      server.arg("token") != CONTROL_TOKEN) {
+    sendMessage(403, "token local inválido ou não configurado");
+    return;
+  }
+  if (!server.hasArg("enabled")) {
+    sendMessage(400, "parâmetro enabled ausente");
+    return;
+  }
+  const bool enabled = server.arg("enabled") == "true" ||
+                       server.arg("enabled") == "1";
+  controller.requestPump(enabled);
+  sendMessage(200, enabled ? "pedido de acionamento registrado"
+                           : "pedido de desligamento registrado");
+}
+
+void startNetwork() {
+  bool connected = false;
+  if (strlen(WIFI_SSID) > 0) {
+    WiFi.mode(WIFI_STA);
+    WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+    const std::uint32_t started = millis();
+    while (WiFi.status() != WL_CONNECTED && millis() - started < 12'000) {
+      delay(250);
+    }
+    connected = WiFi.status() == WL_CONNECTED;
+  }
+  if (!connected) {
+    WiFi.mode(WIFI_AP);
+    WiFi.softAP("SIMAQUA-MVP", AP_PASSWORD);
+    Serial.printf("AP SIMAQUA-MVP | http://%s\n",
+                  WiFi.softAPIP().toString().c_str());
+  } else {
+    Serial.printf("Wi-Fi conectado | http://%s\n",
+                  WiFi.localIP().toString().c_str());
+  }
+  server.on("/", HTTP_GET, []() {
+    server.send_P(200, "text/html; charset=utf-8", simaqua::web::kDashboardHtml);
+  });
+  server.on("/api/status", HTTP_GET, sendStatus);
+  server.on("/api/config", HTTP_GET, sendConfig);
+  server.on("/api/config", HTTP_POST, handleConfigRequest);
+  server.on("/api/pump", HTTP_POST, handlePumpRequest);
+  server.onNotFound([]() { sendMessage(404, "rota não encontrada"); });
+  server.begin();
+}
 
 void IRAM_ATTR onInflowPulse() { ++inflowPulses; }
 void IRAM_ATTR onOutflowPulse() { ++outflowPulses; }
@@ -114,8 +269,22 @@ void setup() {
   attachInterrupt(digitalPinToInterrupt(hw::kOutflowPin), onOutflowPulse, FALLING);
   dht.begin();
   preferences.begin("simaqua", false);
+  simaqua::Config config;
+  config.tankHeightCm = preferences.getFloat("tank_height", config.tankHeightCm);
+  config.tankCapacityLiters =
+      preferences.getFloat("tank_capacity", config.tankCapacityLiters);
+  config.criticalVolumeLiters =
+      preferences.getFloat("critical_volume", config.criticalVolumeLiters);
+  config.lowLevelHysteresisLiters =
+      preferences.getFloat("low_hysteresis", config.lowLevelHysteresisLiters);
+  config.leakFlowThresholdLpm =
+      preferences.getFloat("leak_threshold", config.leakFlowThresholdLpm);
+  config.leakConfirmationMs =
+      preferences.getUInt("leak_confirm", config.leakConfirmationMs);
+  controller.setConfig(config);
   controller.restoreTotals(preferences.getFloat("consumed", 0.0F),
                            preferences.getFloat("supplied", 0.0F));
+  startNetwork();
 
   Serial.printf("SIMAQUA %s | modo=%s\n", SIMAQUA_VERSION,
                 SIMAQUA_SIMULATION ? "simulacao" : "hardware");
@@ -123,6 +292,7 @@ void setup() {
 }
 
 void loop() {
+  server.handleClient();
   const std::uint32_t now = millis();
   const std::uint32_t elapsed = now - lastSampleMs;
   if (elapsed < hw::kSamplePeriodMs) return;
