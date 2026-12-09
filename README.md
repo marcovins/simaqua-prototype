@@ -5,6 +5,11 @@ nível, vazão de entrada e saída e condições ambientais, calcula autonomia,
 detecta vazamento provável e impede o acionamento da bomba em condições
 inseguras.
 
+## Documentação e arquivos 3D
+
+A documentação visual, os diagramas, os modelos 3D e as vistas renderizadas
+estão no [guia do projeto](docs/README.md).
+
 ## Estrutura
 
 - `src/core/`: regras de domínio independentes do Arduino;
