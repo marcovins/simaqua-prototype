@@ -8,6 +8,12 @@ build/
 cmake-build-*/
 Testing/
 
+# Python / notebooks
+__pycache__/
+*.py[codz]
+.venv/
+.ipynb_checkpoints/
+
 # Editores e sistema
 .vscode/
 .idea/
@@ -17,8 +23,6 @@ Thumbs.db
 # Temporários
 tmp/
 *.log
-*.pyc
-__pycache__/
 
 # Segredos locais de Wi-Fi
 include/secrets.h

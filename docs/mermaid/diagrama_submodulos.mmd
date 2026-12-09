@@ -1,0 +1,93 @@
+graph TB
+
+%% =========================================================
+%% 1. SENSORIAMENTO
+%% =========================================================
+subgraph S1["📡 1. SUBSISTEMA DE SENSORIAMENTO"]
+    direction LR
+    jsn["Sensor Ultrassônico JSN-SR04T<br/>(Nível da Água - IP67)"]
+    yf_in["Sensor de Vazão YF-S201<br/>(Vazão de Entrada)"]
+    yf_out["Sensor de Vazão YF-S201<br/>(Vazão de Saída)"]
+    dht["Sensor DHT22<br/>(Temp. e Umidade do Case)"]
+end
+
+%% =========================================================
+%% 2. PROCESSAMENTO EMBARCADO
+%% =========================================================
+subgraph S2["🧠 2. SUBSISTEMA DE PROCESSAMENTO EMBARCADO"]
+    direction LR
+    esp["ESP32 DevKit V1<br/>(Edge Computing e Firmware)"]
+    buffer["Buffer Circular em Memória<br/>(Retenção Anti-perda)"]
+    alg["Motor Inteligente e Regressão<br/>(Previsão e Detecção de Vazamento)"]
+    travas["Travas Lógicas de Segurança<br/>(Proteção contra Funcionamento a Seco)"]
+end
+
+%% =========================================================
+%% 3. ATUAÇÃO E PROTEÇÃO
+%% =========================================================
+subgraph S3["⚙️ 3. SUBSISTEMA DE ATUAÇÃO E PROTEÇÃO"]
+    direction LR
+    rele["Módulo Relé 5V (1 Canal)<br/>(Isolamento Optoacoplado)"]
+    bomba["Bomba d'Água de Reposição"]
+    buzzer["Buzzer Ativo 5V e LED<br/>(Alertas Sonoros e Visuais)"]
+end
+
+%% =========================================================
+%% 4. COMUNICAÇÃO E INTERFACE
+%% =========================================================
+subgraph S4["📱 4. SUBSISTEMA DE COMUNICAÇÃO E INTERFACE"]
+    direction LR
+    wifi["Módulo Wi-Fi Nativo"]
+    webserver["Servidor Web Embarcado"]
+    dash["Dashboard Web Interativo<br/>(Nível, Vazão, Consumo e Previsão)"]
+    notif["Sistema de Alertas e Notificações"]
+end
+
+%% =========================================================
+%% 5. ALIMENTAÇÃO ELÉTRICA
+%% =========================================================
+subgraph S5["⚡ 5. SUBSISTEMA DE ALIMENTAÇÃO ELÉTRICA"]
+    direction LR
+    fonte["Fonte Chaveada 5V / 2A<br/>(Entrada Bivolt 100-240 VAC)"]
+end
+
+%% =========================================================
+%% 6. ESTRUTURA E ENCAPSULAMENTO
+%% =========================================================
+subgraph S6["🛡️ 6. SUBSISTEMA DE ESTRUTURA E ENCAPSULAMENTO"]
+    direction LR
+    case3d["Case Personalizado em Impressão 3D<br/>+ Caixa Estanque IP65"]
+end
+
+%% =========================================================
+%% FLUXO 1 · ENERGIA (tracejado)
+%% =========================================================
+fonte -.->|"5V DC"| S2
+fonte -.->|"5V DC"| S1
+fonte -.->|"5V DC"| rele
+
+%% =========================================================
+%% FLUXO 2 · SUPORTE MECÂNICO (tracejado)
+%% =========================================================
+case3d -.->|"Abrigo e Isolamento"| S2
+case3d -.->|"Abrigo e Isolamento"| S5
+
+%% =========================================================
+%% FLUXO 3 · DADOS DOS SENSORES
+%% =========================================================
+S1 -->|"Sinais de Distância, Pulsos e 1-Wire"| S2
+
+%% =========================================================
+%% FLUXO 4 · COMANDOS DE CONTROLE
+%% =========================================================
+S2 -->|"Comandos de Controle GPIO"| S3
+
+%% =========================================================
+%% FLUXO 5 · REDE E APLICAÇÃO
+%% =========================================================
+S2 <-->|"Requisições e Dados Web"| S4
+
+%% =========================================================
+%% ESTILO ORTOGONAL
+%% =========================================================
+linkStyle default curve: linear
