@@ -27,3 +27,13 @@ tmp/
 
 # Segredos locais de Wi-Fi
 include/secrets.h
+
+# Artefatos auxiliares da compilação LaTeX
+output/arquivo_final/*.aux
+output/arquivo_final/*.fdb_latexmk
+output/arquivo_final/*.fls
+output/arquivo_final/*.log
+output/arquivo_final/*.out
+output/arquivo_final/*.synctex.gz
+output/arquivo_final/*.toc
+output/arquivo_final/docx_editáveis/

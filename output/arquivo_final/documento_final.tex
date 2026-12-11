@@ -1,0 +1,1284 @@
+\documentclass[12pt,a4paper]{article}
+
+% ---------- Codificação e idioma ----------
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{mathptmx}
+\usepackage[brazil]{babel}
+
+% ---------- Layout ----------
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{setspace}
+\usepackage{parskip}
+\emergencystretch=2em
+
+% ---------- Gráficos ----------
+\usepackage{graphicx}
+\usepackage{float}
+\graphicspath{{images/}}
+
+% ---------- Tabelas ----------
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{multirow}
+\usepackage{amsmath}
+\setlength{\tabcolsep}{3pt}
+
+% ---------- Cores / links ----------
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\hypersetup{
+	colorlinks=true,
+	linkcolor=black,
+	urlcolor=blue,
+	citecolor=black
+}
+
+% ---------- Cabeçalhos ----------
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\setlength{\headheight}{14pt}
+\fancyhf{}
+\fancyhead[L]{\small IFPB — Técnicas de Prototipagem}
+\fancyhead[R]{\small SIMAQUA}
+\fancyfoot[C]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% ---------- Utilitários ----------
+\newcommand{\status}[1]{\textbf{#1}}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+
+\title{\textbf{INSTITUTO FEDERAL DA PARAÍBA -- IFPB}\\[0.3em]
+	\large Disciplina de Técnicas de Prototipagem\\[1.5em]
+	\Huge \textbf{SIMAQUA}\\[0.4em]
+	\Large Monitoramento inteligente de reservatórios\\[0.6em]
+	\normalsize Documento de requisitos e projeto conceitual\\[0.2em]
+	Imagens 3D $\bullet$ esquemático elétrico $\bullet$ simulação computacional}
+\author{Marcos Belo \; ; \; Jefferson Amorim \; ; \; Tacito Juno}
+\date{Versão 1.0 --- 09/12/2026}
+
+\begin{document}
+
+% ---------- Capa ----------
+\begin{titlepage}
+\thispagestyle{empty}
+\centering
+
+\vspace*{1.8cm}
+{\large\textbf{INSTITUTO FEDERAL DA PARAÍBA -- IFPB}}\\[0.5cm]
+{\normalsize Disciplina de Técnicas de Prototipagem}
+
+\vfill
+
+{\Huge\textbf{SIMAQUA}}\\[0.6cm]
+{\Large Monitoramento inteligente de reservatórios}\\[1.2cm]
+{\large Documento de requisitos e projeto conceitual}\\[0.4cm]
+{\normalsize Imagens 3D \textbullet\ esquemático elétrico \textbullet\ simulação computacional}
+
+\vfill
+
+{\normalsize\textbf{Equipe}}\\[0.25cm]
+{\normalsize Marcos Belo\\ Jefferson Amorim \\ Tacito Juno}
+
+\vfill
+
+{\normalsize Versão 1.0}\\[0.15cm]
+{\normalsize 09 de dezembro de 2026}
+
+\end{titlepage}
+
+% ---------- Elementos pré-textuais ----------
+\pagenumbering{roman}
+\setcounter{page}{1}
+\tableofcontents
+\clearpage
+
+% ---------- Corpo do documento ----------
+\pagenumbering{arabic}
+\setcounter{page}{1}
+
+	% ==========================================================
+	\section*{Resumo executivo}
+	\addcontentsline{toc}{section}{Resumo executivo}
+
+	O SIMAQUA é um protótipo embarcado para monitorar um reservatório de água,
+	estimar sua autonomia, detectar consumo anômalo e proteger a bomba contra
+	acionamento a seco. A proposta usa um ESP32-C3, sensores de nível, vazão de
+	entrada e saída e condições ambientais. O MVP processa dados localmente,
+	apresenta um dashboard via Wi-Fi e mantém as funções críticas mesmo sem
+	conexão externa.
+
+	\subsection*{Status da entrega}
+
+	\begin{longtable}{L{4.2cm} L{7.5cm} C{2.3cm}}
+		\toprule
+		\textbf{Item obrigatório} & \textbf{Evidência nesta entrega} & \textbf{Status} \\
+		\midrule
+		\endhead
+		Documento de requisitos & Seções 1 a 8, requisitos rastreáveis RF/RNF & Atendido \\
+		Projeto conceitual & Arquitetura, interfaces e modelo operacional & Atendido \\
+		Imagens 3D & Reservatório IBC, placa ESP32-C3, caixa eletrônica (case), sistema hidráulico/bomba e simulação de montagem completa em 5 vistas (isométrica e quinas superiores) & Atendido \\
+		Esquemático elétrico & Pinagem, condicionamento e segurança & Atendido \\
+		Simulações & Cenário computacional de 24\,h e plano de testes & Atendido \\
+		Vídeo demonstrativo & Bônus, condicionado à montagem física & Não aplicável nesta versão \\
+		\bottomrule
+	\end{longtable}
+
+	\subsection*{Decisões de correção}
+
+	\begin{itemize}
+		\item A placa foi padronizada como ESP32-C3 DevKitM-1, coerente com o arquivo 3D disponível.
+		\item A previsão do MVP usa tendência de consumo e regras determinísticas; aprendizado de máquina foi movido para evolução futura.
+		\item O orçamento considera materiais do protótipo, sem salários acadêmicos fictícios.
+		\item O cronograma foi reduzido para oito semanas, compatível com um MVP de disciplina.
+	\end{itemize}
+
+	% ==========================================================
+	\section{Identificação e descrição da solução}
+
+	\begin{longtable}{L{4.5cm} L{10cm}}
+		\toprule
+		\textbf{Campo} & \textbf{Conteúdo} \\
+		\midrule
+		\endhead
+		Nome / sigla & Sistema Inteligente de Monitoramento de Água -- SIMAQUA \\
+		Equipe & Marcos Belo; Jefferson Amorim; Tacito Juno \\
+		Disciplina & Técnicas de Prototipagem -- IFPB \\
+		Versão & 1.0 \\
+		Data & 09/12/2026 \\
+		Reservatório de referência & IBC de 1.250\,L, formato regular e conhecido \\
+		\bottomrule
+	\end{longtable}
+
+	\subsection{Descrição da ideia}
+
+	O projeto desenvolverá um módulo instalado junto a caixas d'água ou cisternas
+	para transformar medições isoladas em informação operacional. O sistema
+	observará o nível disponível, a vazão que entra, a vazão consumida e as
+	condições ambientais do compartimento eletrônico.
+
+	O ESP32-C3 executará localmente o cálculo de volume, o balanço hídrico e
+	regras de segurança. Um painel web mostrará nível, vazões, consumo acumulado,
+	autonomia estimada e histórico de alertas. A conexão Wi-Fi melhora a
+	experiência, mas não será necessária para a proteção local da bomba.
+
+	O diferencial da proposta é combinar monitoramento e proteção em uma
+	arquitetura de baixo custo, com decisões auditáveis e sem depender de nuvem
+	no MVP. O desenho também prevê calibração para reservatórios de geometrias
+	diferentes.
+
+	\subsection{Contexto e justificativa}
+
+	A irregularidade do abastecimento pode esvaziar reservatórios sem aviso,
+	interromper atividades domésticas e levar ao acionamento indevido de bombas.
+	Soluções simples de boia indicam estados discretos e não fornecem histórico,
+	tendência de consumo ou diagnóstico de vazamentos. O protótipo busca oferecer
+	visibilidade contínua e uma camada adicional de segurança, mantendo limites
+	claros: não é instrumento de faturamento nem sistema certificado para
+	controle industrial.
+
+	% ==========================================================
+	\section{Problema, público e objetivos}
+
+	\textbf{Problema:} usuários de reservatórios residenciais ou de pequenos
+	estabelecimentos não dispõem de uma forma acessível de saber quanto volume
+	resta, por quanto tempo ele será suficiente e se há consumo anômalo, o que
+	favorece falta inesperada de água e operação insegura da bomba.
+
+	\subsection{Público-alvo e partes interessadas}
+
+	\begin{longtable}{L{6cm} L{8.5cm}}
+		\toprule
+		\textbf{Grupo} & \textbf{Necessidade / interesse} \\
+		\midrule
+		\endhead
+		Moradores e proprietários & Consultar nível e autonomia; receber alertas claros. \\
+		Síndicos e responsáveis por manutenção & Identificar desperdício, falhas e histórico de eventos. \\
+		Equipe do projeto & Construir, calibrar, testar e documentar o protótipo. \\
+		Professor / avaliador & Verificar coerência entre problema, requisitos, arquitetura e evidências. \\
+		Fornecedores de componentes & Disponibilidade e especificação dos sensores e atuadores. \\
+		\bottomrule
+	\end{longtable}
+
+	\subsection{Objetivo geral}
+
+	Construir e validar um protótipo embarcado capaz de monitorar um reservatório,
+	estimar a autonomia e acionar mecanismos de alerta e proteção com
+	processamento local.
+
+	\subsection{Objetivos específicos e métricas}
+
+	\begin{longtable}{C{1.4cm} L{6cm} L{7cm}}
+		\toprule
+		\textbf{ID} & \textbf{Objetivo} & \textbf{Critério de sucesso} \\
+		\midrule
+		\endhead
+		OE-01 & Medir o nível sem contato com a água. & Erro médio $\leq 3$\,cm após calibração no tanque de teste. \\
+		OE-02 & Medir entrada e saída de água. & Erro relativo $\leq 10\%$ entre 2 e 20\,L/min no ensaio acadêmico. \\
+		OE-03 & Evitar acionamento a seco. & Bloqueio em até 2\,s após confirmação do nível crítico. \\
+		OE-04 & Exibir situação operacional. & Dashboard atualiza em até 5\,s na rede local. \\
+		OE-05 & Registrar eventos relevantes. & Manter pelo menos 7 dias de totais e 100 eventos locais. \\
+		\bottomrule
+	\end{longtable}
+
+	% ==========================================================
+	\section{Requisitos}
+
+	Os requisitos foram reescritos para serem testáveis e rastreáveis. Prioridade
+	alta define o MVP obrigatório; média pode ser simplificada sem comprometer a
+	segurança.
+
+	\begin{longtable}{C{1.5cm} L{8.3cm} C{1.3cm} L{3cm}}
+		\toprule
+		\textbf{ID} & \textbf{Requisito funcional} & \textbf{Prior.} & \textbf{Verificação} \\
+		\midrule
+		\endhead
+		RF-01 & Medir distância até a superfície e converter em nível/volume pela geometria calibrada. & Alta & Teste TC-01 \\
+		RF-02 & Medir vazão de entrada e de saída por pulsos e acumular litros. & Alta & TC-02 \\
+		RF-03 & Exibir nível, volume, vazões, consumo e estado da bomba no dashboard local. & Alta & TC-05 \\
+		RF-04 & Calcular autonomia pela média móvel do consumo líquido. & Média & TC-03 \\
+		RF-05 & Detectar vazamento provável por vazão persistente fora do perfil configurado. & Alta & TC-04 \\
+		RF-06 & Bloquear a bomba em nível crítico ou falha válida do sensor de nível. & Alta & TC-06 \\
+		RF-07 & Permitir comando manual somente quando as travas de segurança estiverem satisfeitas. & Alta & TC-06 \\
+		RF-08 & Armazenar configuração, totais e eventos; recuperar após reinicialização. & Média & TC-07 \\
+		RF-09 & Sinalizar localmente alerta por LED/buzzer. & Média & Inspeção \\
+		RF-10 & Permitir calibração de altura útil, volume e fator de pulsos. & Alta & TC-01/02 \\
+		\bottomrule
+	\end{longtable}
+
+	\begin{longtable}{C{1.5cm} L{8.3cm} L{4.3cm}}
+		\toprule
+		\textbf{ID} & \textbf{Requisito não funcional} & \textbf{Meta} \\
+		\midrule
+		\endhead
+		RNF-01 & Tempo de resposta da proteção & $\leq 2$\,s após leitura confirmada \\
+		RNF-02 & Periodicidade do nível & 10\,s, configurável \\
+		RNF-03 & Disponibilidade local & Operação contínua por 24\,h no ensaio \\
+		RNF-04 & Tolerância a falhas & Leitura inválida não pode travar o firmware \\
+		RNF-05 & Segurança elétrica & GPIO em 3,3\,V; isolamento da carga; fusível e caixa protegida \\
+		RNF-06 & Usabilidade & Dashboard responsivo com estados por texto e cor \\
+		RNF-07 & Privacidade & Sem envio de dados para nuvem no MVP \\
+		RNF-08 & Manutenibilidade & Pinagem e parâmetros centralizados e documentados \\
+		\bottomrule
+	\end{longtable}
+
+	% ==========================================================
+	\section{Escopo do protótipo}
+
+	\begin{longtable}{L{6.8cm} L{7.8cm}}
+		\toprule
+		\textbf{Incluído no MVP} & \textbf{Fora do escopo desta entrega} \\
+		\midrule
+		\endhead
+		Medição de nível por ultrassom & Certificação metrológica ou sanitária \\
+		Medição de vazão de entrada e saída & Integração com concessionária de água \\
+		DHT22 para diagnóstico ambiental & Aplicativo móvel nativo \\
+		Dashboard web local & Armazenamento em nuvem \\
+		Previsão por tendência e alertas por regras & Modelo de ML treinado com dados reais \\
+		Proteção lógica da bomba e comando manual seguro & Comutação direta de bomba de alta potência sem painel adequado \\
+		Registro local de totais e eventos & Produto comercial acabado \\
+		\bottomrule
+	\end{longtable}
+
+	\subsection{Premissas}
+
+	\begin{itemize}
+		\item O reservatório possui geometria conhecida; a calibração converte distância em volume.
+		\item Há fonte 5\,V estabilizada e instalação protegida de respingos e condensação.
+		\item A bomba usa circuito de potência próprio; o protótipo comanda apenas relé/contator dimensionado.
+		\item Os ensaios de bancada serão realizados antes de qualquer teste próximo à água.
+	\end{itemize}
+
+	\subsection{Restrições}
+
+	\begin{itemize}
+		\item Utilizar ao menos três tipos de sensores: nível, vazão e temperatura/umidade.
+		\item Processamento crítico local no ESP32-C3.
+		\item Orçamento de materiais do protótipo limitado a R\$\,500,00.
+		\item Conclusão do MVP em oito semanas acadêmicas.
+	\end{itemize}
+
+	% ==========================================================
+	\section{Arquitetura conceitual}
+
+	O caminho crítico é deliberadamente local: sensores $\rightarrow$ aquisição
+	$\rightarrow$ regras de segurança $\rightarrow$ driver. Interface e Wi-Fi são
+	consumidores do estado, não pré-requisitos para proteção. Uma falha de conexão
+	mantém a leitura e o bloqueio funcionando.
+
+	\subsection{Estados principais}
+
+	\begin{longtable}{L{3.2cm} L{6cm} L{5.3cm}}
+		\toprule
+		\textbf{Estado} & \textbf{Condição} & \textbf{Saída segura} \\
+		\midrule
+		\endhead
+		NORMAL & Sensores válidos; nível acima do mínimo & Medição e comandos permitidos \\
+		NÍVEL BAIXO & Volume abaixo do limite com histerese & Bloqueia bomba e alerta \\
+		SENSOR INVÁLIDO & Falhas consecutivas ou valor impossível & Bloqueia bomba; mantém último valor marcado como inválido \\
+		VAZAMENTO PROVÁVEL & Saída persistente acima do limite sem uso esperado & Alerta; não fecha tubulação automaticamente \\
+		SEM REDE & Wi-Fi indisponível & Continua localmente e tenta reconectar \\
+		\bottomrule
+	\end{longtable}
+
+	% ==========================================================
+	\section{Componentes, interfaces e esquemático}
+
+	\begin{longtable}{L{4.2cm} L{5.3cm} L{5cm}}
+		\toprule
+		\textbf{Componente} & \textbf{Função} & \textbf{Faixa / observação} \\
+		\midrule
+		\endhead
+		ESP32-C3 DevKitM-1 & Controle, Wi-Fi e dashboard & GPIO de 3,3\,V; evitar pinos de \emph{strapping} no projeto final \\
+		JSN-SR04T & Distância até a água & 5\,V; faixa típica 25\,cm a 4,5\,m; ECHO deve ser reduzido \\
+		$2 \times$ YF-S201 & Vazão de entrada e saída & 1 a 30\,L/min; aproximadamente 450 pulsos/L \\
+		DHT22 & Temperatura e umidade do compartimento & Diagnóstico ambiental; não mede água \\
+		Módulo relé/driver & Interface com bomba ou solenoide & Preferir optoisolado; carga em fonte separada \\
+		Fonte 5\,V / 2\,A & Alimentação da lógica e sensores & Protegida por fusível; margem para picos \\
+		Caixa e prensa-cabos & Proteção mecânica & Meta IP54 ou superior no protótipo \\
+		\bottomrule
+	\end{longtable}
+
+	\subsection{Mapa de pinos proposto}
+
+	\begin{longtable}{L{4.5cm} C{2.5cm} L{7.5cm}}
+		\toprule
+		\textbf{Sinal} & \textbf{GPIO} & \textbf{Condicionamento} \\
+		\midrule
+		\endhead
+		JSN TRIG & GPIO1 & Saída 3,3\,V; validar versão do módulo \\
+		JSN ECHO & GPIO0 & Divisor resistivo 10\,k$\Omega$ / 20\,k$\Omega$ para $\leq 3{,}3$\,V \\
+		YF entrada & GPIO3 & Pull-up de 10\,k$\Omega$ para 3,3\,V; interrupção \\
+		YF saída & GPIO4 & Pull-up de 10\,k$\Omega$ para 3,3\,V; interrupção \\
+		DHT22 DATA & GPIO5 & Pull-up de 10\,k$\Omega$ para 3,3\,V \\
+		Relé/driver & GPIO6 & Transistor ou módulo compatível com 3,3\,V \\
+		LED/buzzer & GPIO7 & Resistor/transistor conforme a carga \\
+		\bottomrule
+	\end{longtable}
+
+	\subsection{Critérios de integração elétrica}
+
+	\begin{itemize}
+		\item Compartilhar GND apenas no lado de baixa tensão e manter a carga da bomba fisicamente separada.
+		\item Não conectar ECHO ou saída de sensor em 5\,V diretamente ao ESP32-C3.
+		\item Usar diodo de roda livre em bobinas DC e módulo apropriado para cargas AC.
+		\item Validar cada sensor individualmente antes da montagem conjunta.
+	\end{itemize}
+
+	% ==========================================================
+	\section{Projeto físico e imagens 3D}
+
+	Os modelos disponíveis representam a placa de controle e um reservatório IBC
+	de referência. Eles orientam volume ocupado e contexto de instalação; a caixa
+	eletrônica definitiva ainda deve ser modelada após a medição dos conectores,
+	prensa-cabos e módulo de relé.
+
+	\begin{figure}[H]
+		\centering
+		\begin{minipage}{0.45\linewidth}
+			\centering
+			\includegraphics[width=\linewidth]{images/esp32c3.png}\\
+			\small (a) ESP32-C3 DevKitM-1
+		\end{minipage}\hfill
+		\begin{minipage}{0.45\linewidth}
+			\centering
+			\includegraphics[width=\linewidth]{images/ibc.png}\\
+			\small (b) Reservatório IBC
+		\end{minipage}
+		\caption{Modelos 3D de referência (substituir pelos arquivos originais).}
+	\end{figure}
+
+	\begin{longtable}{L{4.5cm} L{10cm}}
+		\toprule
+		\textbf{Diretriz mecânica} & \textbf{Aplicação} \\
+		\midrule
+		\endhead
+		Caixa fora da zona de respingo & Fixação lateral ou superior, com acesso para manutenção \\
+		Sensor ultrassônico perpendicular à lâmina & Evitar parede, boia e obstáculos no cone de medição \\
+		Prensa-cabos e laço de gotejamento & Impedir que água percorra o cabo até a caixa \\
+		Separação lógica/potência & Relé e bornes de carga afastados do ESP32 e sensores \\
+		Ventilação controlada & Reduzir condensação sem expor a eletrônica \\
+		\bottomrule
+	\end{longtable}
+
+\subsection{\texorpdfstring{Reservatório de água (IBC 1.250\,L)}{Reservatório de água (IBC 1.250 L)}}
+
+	\begin{figure}[H]
+		\centering
+		\begin{minipage}{0.45\linewidth}
+			\centering
+			\includegraphics[width=\linewidth]{images/ibc_vista1.png}
+		\end{minipage}\hfill
+		\begin{minipage}{0.45\linewidth}
+			\centering
+			\includegraphics[width=\linewidth]{images/ibc_vista2.png}
+		\end{minipage}
+		\caption{Vistas do reservatório IBC de referência.}
+	\end{figure}
+
+	\begin{longtable}{L{4.5cm} L{10cm}}
+		\toprule
+		\textbf{Elemento/Vista} & \textbf{Descrição técnica e função no projeto} \\
+		\midrule
+		\endhead
+		Geometria e capacidade & Tanque IBC de referência com volume nominal de 1.250\,L, utilizado para calibração da curva altura $\times$ volume. \\
+		Topo / Tampa superior & Ponto de referência para posicionamento perpendicular do sensor ultrassônico (JSN-SR04T) à lâmina d'água. \\
+		Base / Saída inferior & Região de acoplamento da tubulação de descarga e referência da zona morta/nível crítico. \\
+		Gaiola estrutural & Suporte externo utilizado para fixação mecânica da caixa de controle fora da zona de respingo. \\
+		\bottomrule
+	\end{longtable}
+
+	\subsection{Sistema hidráulico (linhas de entrada, saída e sensores)}
+
+	\begin{figure}[H]
+		\centering
+		\begin{minipage}{0.45\linewidth}
+			\centering
+			\includegraphics[width=\linewidth]{images/hidraulica1.png}
+		\end{minipage}\hfill
+		\begin{minipage}{0.45\linewidth}
+			\centering
+			\includegraphics[width=\linewidth]{images/hidraulica2.png}
+		\end{minipage}
+		\vspace{0.5em}
+		\begin{minipage}{0.45\linewidth}
+			\centering
+			\includegraphics[width=\linewidth]{images/hidraulica3.png}
+		\end{minipage}\hfill
+		\begin{minipage}{0.45\linewidth}
+			\centering
+			\includegraphics[width=\linewidth]{images/hidraulica4.png}
+		\end{minipage}
+		\caption{Vistas do sistema hidráulico (entrada, saída e sensores).}
+	\end{figure}
+
+	\begin{longtable}{L{4.5cm} L{10cm}}
+		\toprule
+		\textbf{Componente / Trecho} & \textbf{Descrição técnica e função no projeto} \\
+		\midrule
+		\endhead
+		Ramal de entrada (IN) & Tubulação de abastecimento equipada com sensor de vazão YF-S201 para contabilização do volume de entrada. \\
+		Ramal de saída (OUT) & Linha de consumo com segundo sensor YF-S201 para cálculo de balanço hídrico e detecção de vazamento provável. \\
+		Trechos de estabilização & Segmentos retos antes e depois dos sensores de turbina para reduzir turbulência e erro de medição. \\
+		Acoplamento da bomba & Ponto de atuação comandado pelo relé de contato seco, protegido contra operação a seco. \\
+		\bottomrule
+	\end{longtable}
+
+	\subsection{Case do ESP32-C3 (invólucro eletrônico)}
+
+	\begin{figure}[H]
+		\centering
+		\begin{minipage}{0.45\linewidth}
+			\centering
+			\includegraphics[width=\linewidth]{images/case1.png}
+		\end{minipage}\hfill
+		\begin{minipage}{0.45\linewidth}
+			\centering
+			\includegraphics[width=\linewidth]{images/case2.png}
+		\end{minipage}
+		\caption{Vistas do invólucro eletrônico (case).}
+	\end{figure}
+
+	\begin{longtable}{L{4.5cm} L{10cm}}
+		\toprule
+		\textbf{Recurso construtivo} & \textbf{Descrição técnica e função no projeto} \\
+		\midrule
+		\endhead
+		Corpo e tampa & Invólucro projetado para impressão 3D (PETG/ASA) com paredes rígidas e alojamento dedicado para a placa de controle. \\
+		Compartimentação interna & Separação física entre o barramento lógico de baixa tensão (3,3\,V / 5\,V) e os bornes de potência do relé. \\
+		Passagem de cabos & Furações dimensionadas para prensa-cabos na face inferior, garantindo vedação e laço de gotejamento. \\
+		Ventilação e acesso & Aberturas protegidas para alívio térmico/condensação e fixação por parafusos/insertos para manutenção. \\
+		\bottomrule
+	\end{longtable}
+
+	\subsection{Montagem integrada (conjunto completo SIMAQUA)}
+
+	\begin{figure}[H]
+		\centering
+		\begin{minipage}{0.45\linewidth}
+			\centering
+			\includegraphics[width=\linewidth]{images/montagem1.png}
+		\end{minipage}\hfill
+		\begin{minipage}{0.45\linewidth}
+			\centering
+			\includegraphics[width=\linewidth]{images/montagem2.png}
+		\end{minipage}
+		\caption{Vistas da montagem integrada.}
+	\end{figure}
+
+	\begin{longtable}{L{4.5cm} L{10cm}}
+		\toprule
+		\textbf{Aspecto da integração} & \textbf{Descrição técnica e função no projeto} \\
+		\midrule
+		\endhead
+		Posicionamento da caixa & Fixada na estrutura superior/lateral do reservatório, mantida fora da zona de respingo direto. \\
+		Alinhamento do sensor de nível & Suporte dedicado mantendo o JSN-SR04T perpendicular à superfície da água e livre de obstruções no cone acústico. \\
+		Roteamento de cabos & Chicotes dos sensores de vazão, nível e ambiente conduzidos com folga e laço de gotejamento até os prensa-cabos. \\
+		Manutenibilidade & Acesso frontal livre à tampa da caixa eletrônica e aos sensores hidráulicos sem necessidade de drenar o tanque. \\
+		\bottomrule
+	\end{longtable}
+
+	% ==========================================================
+	\section{Simulação e critérios de validação}
+
+	A simulação reproduz um dia com dois períodos de reposição, picos de consumo
+	e uma fuga artificial entre 14\,h e 15\,h. Ela verifica a coerência dos
+	cálculos e das regras antes da montagem, mas não comprova precisão de
+	sensores nem segurança elétrica.
+
+	\subsection{Resultados esperados}
+
+	\begin{itemize}
+		\item O volume permanece limitado entre 0 e 1.250\,L.
+		\item A autonomia cai com consumo líquido e aumenta após a reposição.
+		\item A fuga de 3,2\,L/min acima da linha de base produz alerta persistente.
+		\item O nível crítico aciona a trava somente após confirmação e histerese.
+	\end{itemize}
+
+	\subsection{Plano de testes e rastreabilidade}
+
+	\begin{longtable}{L{2.5cm} L{5.3cm} L{3cm} L{3.2cm}}
+		\toprule
+		\textbf{Caso} & \textbf{Procedimento} & \textbf{Requisitos} & \textbf{Aceite} \\
+		\midrule
+		\endhead
+		TC-01 Nível & Comparar 5 alturas conhecidas com régua. & RF-01, RF-10 & Erro médio $\leq 3$\,cm \\
+		TC-02 Vazão & Coletar volume conhecido e comparar pulsos. & RF-02, RF-10 & Erro $\leq 10\%$ \\
+		TC-03 Autonomia & Injetar série sintética de consumo constante. & RF-04 & Erro de cálculo $\leq 5\%$ \\
+		TC-04 Anomalia & Manter vazão acima do limite por tempo configurado. & RF-05 & Alerta no prazo definido \\
+		TC-05 Interface & Abrir dashboard em celular e notebook. & RF-03, RNF-06 & Atualização $\leq 5$\,s \\
+		TC-06 Segurança & Simular nível baixo, sensor inválido e comando manual. & RF-06, RF-07 & Bomba nunca energiza em condição insegura \\
+		TC-07 Retenção & Reiniciar após gerar totais e eventos. & RF-08 & Dados reaparecem íntegros \\
+		TC-08 Estabilidade & Operar por 24\,h com sinais simulados. & RNF-03, RNF-04 & Sem travamento; recuperação automática \\
+		\bottomrule
+	\end{longtable}
+
+	\subsection{Registro de evidência}
+
+	Para cada caso, registrar data, versão do firmware, montagem, valores
+	esperados/medidos, foto ou captura, resultado e responsável. Somente testes
+	executados devem ser marcados como aprovados; nesta versão, os casos
+	permanecem planejados.
+
+	% ==========================================================
+	\section{Orçamento, cronograma e responsabilidades}
+
+Valores são estimativas acadêmicas de dezembro de 2026 e devem ser
+	substituídos por cotações antes da compra.
+
+\begin{longtable}{L{6.7cm} C{1.3cm} C{3cm} C{3cm}}
+		\toprule
+		\textbf{Item} & \textbf{Qtd.} & \textbf{Estimativa unitária} & \textbf{Subtotal} \\
+		\midrule
+		\endhead
+		ESP32-C3 DevKitM-1 & 1 & R\$\,55,00 & R\$\,55,00 \\
+		JSN-SR04T & 1 & R\$\,45,00 & R\$\,45,00 \\
+		YF-S201 & 2 & R\$\,35,00 & R\$\,70,00 \\
+		DHT22 & 1 & R\$\,25,00 & R\$\,25,00 \\
+		Relé/driver + proteção & 1 & R\$\,35,00 & R\$\,35,00 \\
+		Fonte 5\,V / 2\,A & 1 & R\$\,35,00 & R\$\,35,00 \\
+		Caixa, prensa-cabos e fixação & 1 & R\$\,70,00 & R\$\,70,00 \\
+		Cabos, resistores, placa e conectores & 1 lote & R\$\,50,00 & R\$\,50,00 \\
+		Reserva técnica (10\%) & -- & -- & R\$\,38,50 \\
+		\midrule
+		\textbf{Total estimado} & & & \textbf{R\$\,423,50} \\
+		\bottomrule
+	\end{longtable}
+
+	\subsection{Cronograma de oito semanas}
+
+	\begin{longtable}{C{2cm} L{12.5cm}}
+		\toprule
+		\textbf{Semana} & \textbf{Entregas} \\
+		\midrule
+		\endhead
+		1 & Fechar requisitos, pinagem e lista de materiais \\
+		2 & Montar e testar alimentação e sensores individualmente \\
+		3 & Integrar aquisição, filtros e calibração \\
+		4 & Implementar estados, travas e acionamento seguro \\
+		5 & Criar armazenamento local e dashboard \\
+		6 & Montar caixa/estrutura e executar testes de bancada \\
+		7 & Executar TC-01 a TC-08 e corrigir falhas \\
+		8 & Consolidar documentação e, se houver montagem física, gravar vídeo bônus \\
+		\bottomrule
+	\end{longtable}
+
+	\subsection{Responsabilidades}
+
+	\begin{longtable}{L{3.5cm} L{6cm} L{5cm}}
+		\toprule
+		\textbf{Papel} & \textbf{Responsabilidade principal} & \textbf{Evidência} \\
+		\midrule
+		\endhead
+		Coordenação / requisitos & Escopo, cronograma, rastreabilidade e relatório & Documento e atas \\
+		Hardware / firmware & Montagem, drivers, aquisição e segurança & Esquemático, código e testes \\
+		Interface / dados & Dashboard, armazenamento e cálculos & Capturas e testes TC-03/05/07 \\
+		Modelagem 3D / validação & Caixa, instalação, ensaios e vídeo bônus & Arquivos 3D, fotos e registros \\
+		\bottomrule
+	\end{longtable}
+
+	\paragraph{Observação.} Os nomes devem ser associados aos papéis pela equipe
+	antes da submissão caso a divisão real seja diferente. O documento evita
+	atribuir experiência ou execução que ainda não foi evidenciada.
+
+	% ==========================================================
+	\section{Riscos e plano de resposta}
+
+	\begin{longtable}{L{4.5cm} C{1.6cm} C{1.6cm} L{6cm}}
+		\toprule
+		\textbf{Risco} & \textbf{Prob.} & \textbf{Impacto} & \textbf{Resposta} \\
+		\midrule
+		\endhead
+		Condensação ou eco falso & Média & Alto & Filtro mediano, validação temporal e reposicionamento \\
+		5\,V em GPIO do ESP32 & Média & Alto & Divisor/pull-up a 3,3\,V e teste com multímetro \\
+		Relé inadequado para a bomba & Média & Alto & Usar contator/driver dimensionado e separar potência \\
+		Sensor de vazão fora da faixa & Média & Médio & Calibração por volume e declarar faixa útil \\
+		Perda de Wi-Fi & Alta & Baixo & Operação local e reconexão automática \\
+		Escopo excessivo com ML & Alta & Médio & MVP determinístico; ML apenas após base de dados \\
+		Atraso de componentes & Média & Médio & Substitutos compatíveis e sinais simulados \\
+		Infiltração na caixa & Baixa & Alto & Caixa protegida, prensa-cabos e inspeção \\
+		\bottomrule
+	\end{longtable}
+
+	\subsection{Critérios de encerramento do MVP}
+
+	\begin{itemize}
+		\item Todos os requisitos de prioridade alta têm caso de teste executado e evidência anexada.
+		\item Nenhuma falha conhecida permite ligar a bomba com nível crítico ou sensor inválido.
+		\item O custo real e a pinagem final foram atualizados no documento.
+		\item O protótipo opera por 24\,h em bancada sem travamento não recuperável.
+	\end{itemize}
+
+	% ==========================================================
+	\section{Especificação detalhada e rastreabilidade}
+
+Esta seção complementa os requisitos resumidos com regras de cálculo,
+contratos de interface, dados persistidos e critérios de falha segura.
+
+\subsection{Regras de cálculo}
+
+Para um reservatório de geometria regular, o firmware calcula a altura útil,
+o volume, a vazão e a autonomia conforme as relações abaixo.
+
+\[
+h_{\mathrm{agua}} =
+\operatorname{clamp}(h_{\mathrm{util}}-d_{\mathrm{corrigida}},0,h_{\mathrm{util}})
+\]
+\[
+V = V_{\mathrm{nominal}} f_{\mathrm{calib}}
+\left(h_{\mathrm{agua}}/h_{\mathrm{util}}\right)
+\]
+\[
+Q = \frac{n_{\mathrm{pulsos}}}{K}\frac{60}{\Delta t},
+\qquad Q_{\mathrm{saldo}}=Q_{\mathrm{in}}-Q_{\mathrm{out}}
+\]
+\[
+t_{\mathrm{autonomia}} =
+\frac{V_{\mathrm{util}}}{\overline{Q_{\mathrm{consumo\ liquido}}}}
+\]
+
+Para tanques não lineares, $f_{\mathrm{calib}}$ deve ser uma tabela monotônica
+de pontos altura--volume, com interpolação entre pontos e saturação explícita
+entre 0\% e 100\%. A autonomia deve ser apresentada como “indeterminada”
+quando o consumo líquido for nulo, insuficiente ou baseado em dados inválidos.
+
+	\subsection{Princípio de falha segura}
+
+\begin{itemize}
+\item Sensor inválido: bloquear o acionamento, preservar o último valor somente para diagnóstico e informar sua idade.
+\item Reinicialização: manter a saída desenergizada até concluir autoteste e revalidar os permissivos.
+\item Perda de rede: manter aquisição e proteção local, registrar o evento e tentar reconectar em segundo plano.
+\item Saída sem realimentação: declarar que o estado exibido é o comando lógico, e não uma confirmação física do contator.
+\item Ao perder qualquer permissivo, descartar o pedido ativo e exigir novo comando depois da recuperação.
+\end{itemize}
+
+\subsection{Contratos de interface e dados persistidos}
+
+\begin{longtable}{L{3.4cm} L{5.7cm} L{5.4cm}}
+\toprule
+\textbf{Interface} & \textbf{Entrada/saída} & \textbf{Contrato mínimo} \\
+\midrule
+\endhead
+Ultrassom & TRIG / ECHO & Pulso com timeout; ECHO condicionado a 3,3\,V; distância, validade e idade. \\
+Vazão IN/OUT & Pulsos digitais & Contadores atômicos; fator $K$ por canal; detecção de ausência e ruído. \\
+DHT22 & Barramento de um fio & Temperatura e umidade para diagnóstico; falha não bloqueia a bomba. \\
+Driver & GPIO de comando & Estado seguro desligado; compatibilidade com 3,3\,V; separação da potência. \\
+HTTP local & JSON/HTML & API local na porta 80; leitura por GET; escrita autenticada por POST. \\
+\bottomrule
+\end{longtable}
+
+\begin{longtable}{L{3.4cm} L{6cm} L{5.1cm}}
+\toprule
+\textbf{Grupo} & \textbf{Campos mínimos} & \textbf{Persistência} \\
+\midrule
+\endhead
+Medição & timestamp, nível, volume, vazões, temperatura, umidade e flags de validade & RAM e agregados periódicos. \\
+Configuração & geometria, offsets, fatores $K$, limites, histerese e janelas & NVS com versão e CRC. \\
+Evento & timestamp, código, severidade, origem, valor e transição & Buffer circular com pelo menos 100 entradas. \\
+Totalizador & litros de entrada, saída e consumo diário & Checkpoint periódico e em desligamento controlado. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Máquina de estados detalhada}
+
+\begin{longtable}{L{2.9cm} L{4.4cm} L{4.4cm} L{3.2cm}}
+\toprule
+\textbf{Estado} & \textbf{Entrada} & \textbf{Ação contínua} & \textbf{Saída permitida} \\
+\midrule
+\endhead
+BOOT & Reset ou energia & Saída OFF; validar configuração, relógio e sensores & Nenhuma até validação. \\
+NORMAL & Permissivos verdadeiros & Medir, registrar e aceitar comando condicionado & Comando permitido. \\
+NÍVEL BAIXO & Nível abaixo do limiar por $N$ amostras & Forçar OFF, alertar e registrar & Somente OFF. \\
+SENSOR INVÁLIDO & Falhas consecutivas ou idade excedida & Forçar OFF e conservar diagnóstico & Somente OFF. \\
+VAZAMENTO & Vazão persistente fora do perfil & Alertar e registrar; não atuar em válvula inexistente & Conforme permissivos. \\
+SEM REDE & Desconexão Wi-Fi & Controle local e reconexão com \emph{backoff} & Controle local preservado. \\
+\bottomrule
+\end{longtable}
+
+O permissivo lógico da bomba é:
+\begin{align*}
+\texttt{permitir\_bomba} &=
+\texttt{autoteste\_ok}
+\land \texttt{nivel\_valido\_e\_recente}\\
+&\land \texttt{nivel\_liberado\_pos\_histerese}
+\land \neg\texttt{falha\_driver}.
+\end{align*}
+A saída somente pode ser ligada quando houver pedido ativo, autorização explícita
+e todos os permissivos verdadeiros.
+
+\subsection{Eventos auditáveis}
+
+{\footnotesize
+\begin{longtable}{L{3.5cm} L{1.8cm} L{4cm} L{4.2cm}}
+\toprule
+\textbf{Código} & \textbf{Severidade} & \textbf{Disparo} & \textbf{Dados anexos} \\
+\midrule
+\endhead
+E-NIVEL-BAIXO & Crítica & Transição confirmada & nível, volume e limiar. \\
+E-SENSOR-NIVEL & Crítica & Timeout ou faixa inválida persistente & falhas, último valor e idade. \\
+E-VAZAMENTO & Alta & Vazão persistente acima do perfil & vazão de saída, duração e linha de base. \\
+E-COMANDO-NEGADO & Média & Permissivo falso ou credencial inválida & origem e motivo. \\
+E-REDE & Informativa & Conexão ou perda de rede & RSSI, IP e tentativas. \\
+E-RESET & Informativa & Inicialização & causa do reset, versão e \emph{uptime}. \\
+\bottomrule
+\end{longtable}
+}
+\normalsize
+
+\subsection{Evidência e controle de mudanças}
+
+Cada ensaio deve registrar ID do caso, data/hora, responsável, versão do
+firmware, identificador da configuração, montagem, instrumentos, dados brutos,
+cálculo do erro, resultado esperado, resultado medido, decisão e anomalias.
+Uma alteração de limiar, pinagem, fator de calibração ou regra de segurança
+deve atualizar simultaneamente o código, a documentação, os testes afetados e
+o controle de versão.
+
+\section{Projeto conceitual detalhado}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.92\textwidth]{images/arquitetura_conceitual.png}
+\caption{Arquitetura conceitual e separação entre caminho crítico e serviços de interface.}
+\label{fig:arquitetura-conceitual}
+\end{figure}
+
+\subsection{Camadas funcionais}
+
+\begin{longtable}{L{3.1cm} L{5.8cm} L{5.2cm}}
+\toprule
+\textbf{Bloco} & \textbf{Responsabilidade} & \textbf{Entrada e saída} \\
+\midrule
+\endhead
+Drivers & Protocolos elétricos, temporização e aquisição & GPIO e temporizadores; amostras brutas e erros. \\
+Validação & Faixa, timeout, filtro e qualidade & Amostras brutas; valores válidos e flags. \\
+Modelo hídrico & Volume, saldo, consumo e autonomia & Nível e vazões; estado hidráulico. \\
+Supervisor & Máquina de estados e permissivos & Estado e configuração; comando seguro e eventos. \\
+Persistência & Configuração, totalizadores e log circular & Dados selecionados; recuperação após reinício. \\
+Interface & API e dashboard local & Snapshot imutável; visualização e comandos validados. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Ciclos de execução}
+
+{\footnotesize
+\begin{longtable}{L{3.6cm} L{2.8cm} C{1.7cm} L{4.7cm}}
+\toprule
+\textbf{Tarefa} & \textbf{Período} & \textbf{Prio.} & \textbf{Regra} \\
+\midrule
+\endhead
+Contagem de pulsos & Interrupção por borda & Alta & Incrementar contador; sem cálculos ou I/O na ISR. \\
+Supervisor de segurança & 100--500\,ms & Alta & Avaliar permissivos e escrever saída em execução limitada. \\
+Nível ultrassônico & 10\,s configurável & Média & Timeout finito, filtro de janela e idade do dado. \\
+Agregação de vazão & 1\,s & Média & Snapshot atômico dos contadores e cálculo por canal. \\
+Persistência & Evento ou intervalo & Baixa & Agrupar gravações para reduzir desgaste da memória flash. \\
+HTTP/dashboard & Sob demanda, até 5\,s & Baixa & Nunca bloquear o supervisor; limitar clientes. \\
+\bottomrule
+\end{longtable}
+}
+\normalsize
+
+\subsection{Pipeline de qualidade}
+
+Para o nível, o sensor deve respeitar o intervalo mínimo entre disparos, aplicar
+timeout no ECHO, compensar opcionalmente temperatura e offset, rejeitar valores
+fora da faixa física e aplicar mediana de 3 ou 5 amostras. Transições críticas
+exigem leituras consecutivas, enquanto o retorno ao estado NORMAL usa histerese.
+
+Para a vazão, a interrupção apenas incrementa o contador. A cada janela, o
+firmware troca atomicamente o contador, calcula $Q$ e atualiza o totalizador.
+O fator $K$ deve ser calibrado por canal e por lote; o valor nominal de 450
+pulsos/L é apenas ponto de partida.
+
+\subsection{Rede local, rotas HTTP e configuração}
+
+O dispositivo opera em modo STA, com DHCP e possibilidade de reserva de IP ou
+mDNS em \url{http://simaqua.local}. Sem rede cadastrada ou em falha prolongada,
+o controle permanece autônomo e pode disponibilizar um SoftAP temporário
+\texttt{SIMAQUA-CFG}. A reconexão usa tentativas não bloqueantes de 5, 10, 20
+e até 60 segundos.
+
+\begin{longtable}{L{4cm} L{10.5cm}}
+\toprule
+\textbf{Rota} & \textbf{Contrato} \\
+\midrule
+\endhead
+\texttt{GET /} & Interface web responsiva embarcada na memória flash. \\
+\texttt{GET /api/status} & Snapshot JSON atualizado, consultado a cada 2--5\,s. \\
+\texttt{GET /api/events} & Últimos eventos do buffer circular. \\
+\texttt{POST /api/command} & Solicitação manual validada pelo supervisor antes de qualquer GPIO. \\
+\texttt{POST /api/config} & Atualização de calibração e limites, com validação e gravação em NVS. \\
+\bottomrule
+\end{longtable}
+
+As rotas de escrita exigem \texttt{Authorization: Bearer TOKEN\_LOCAL}. Uma
+credencial ausente ou inválida retorna HTTP 401, não altera GPIO e gera
+E-COMANDO-NEGADO. A configuração deve ser versionada, validada por faixa e
+protegida por CRC; uma migração impossível inicia o sistema bloqueado.
+
+\subsection{Revisões de projeto}
+
+As revisões recomendadas são: PDR, para aprovar requisitos e interfaces; CDR,
+para congelar esquemático, pinagem, CAD e firmware-base; TRR, para autorizar
+energização e ensaios; e AR, para aceitar o MVP e registrar limitações.
+
+	\section{Projeto elétrico detalhado}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.94\textwidth]{images/esquematico_eletrico.png}
+\caption{Esquemático funcional proposto para sensores, condicionamento e driver.}
+\label{fig:esquematico-eletrico}
+\end{figure}
+
+\subsection{Escopo e filosofia de segurança}
+
+O projeto elétrico cobre somente a eletrônica de baixa tensão e a interface de
+comando. A bomba ou válvula de potência deve possuir circuito próprio, proteção
+e dispositivo de manobra dimensionado. O ESP32-C3 nunca deve comutar a carga
+diretamente, e a caixa impressa não deve ser tratada como gabinete certificado
+para rede elétrica.
+
+\subsection{Árvore de alimentação e estimativa}
+
+\begin{longtable}{L{3.2cm} L{3.7cm} L{4cm} L{4cm}}
+\toprule
+\textbf{Ramo} & \textbf{Fonte} & \textbf{Cargas} & \textbf{Proteção/observação} \\
+\midrule
+\endhead
+5\,V lógica & Fonte 5\,V / 2\,A & DevKit, JSN-SR04T e relé compatível & Fusível na entrada, proteção de polaridade e desacoplamento. \\
+3,3\,V & Regulador da DevKit & Pull-ups e sinais lógicos & Não alimentar cargas de corrente elevada. \\
+Potência & Fonte ou painel separado & Bomba, solenóide ou contator & Proteção conforme carga, isolamento e distância física. \\
+\bottomrule
+\end{longtable}
+
+\begin{longtable}{L{4cm} C{3cm} C{3cm} L{5cm}}
+\toprule
+\textbf{Carga} & \textbf{Corrente de projeto} & \textbf{Margem} & \textbf{Observação} \\
+\midrule
+\endhead
+ESP32-C3 DevKitM-1 & Picos do Wi-Fi & $\geq$ 500\,mA & Dimensionar pelo pico, não pela média. \\
+JSN-SR04T & Confirmar revisão & $\geq$ 50\,mA & As versões do módulo variam. \\
+2 $\times$ YF-S201 & Confirmar lote & $\geq$ 40\,mA total & A saída precisa de condicionamento. \\
+DHT22 & Baixa, com pico de medição & $\geq$ 10\,mA & Usar desacoplamento local. \\
+Relé/driver & Depende do módulo & $\geq$ 100\,mA & Preferir ramo separado quando possível. \\
+Reserva & -- & 30\% & A fonte de 2\,A é uma reserva preliminar. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Condicionamento do ECHO}
+
+O divisor resistivo deve reduzir o nível alto de 5\,V para uma tensão segura:
+\[
+V_{\mathrm{out}}=V_{\mathrm{in}}
+\frac{R_{\mathrm{baixo}}}{R_{\mathrm{alto}}+R_{\mathrm{baixo}}}.
+\]
+Com $R_{\mathrm{alto}}=10\,\mathrm{k\Omega}$ e
+$R_{\mathrm{baixo}}=15\,\mathrm{k\Omega}$, $V_{\mathrm{out}}=3{,}00$\,V
+para entrada de 5\,V. Com tolerância de 1\% e entrada de 5,25\,V, o pior
+caso calculado é aproximadamente 3,18\,V. A revisão real do sensor deve ser
+medida antes da conexão ao ESP32-C3.
+
+\subsection{Pinagem detalhada e intertravamento}
+
+{\footnotesize
+\begin{longtable}{L{3cm} C{1.7cm} C{1.7cm} L{4.8cm} L{2.2cm}}
+\toprule
+\textbf{Sinal} & \textbf{GPIO} & \textbf{Direção} & \textbf{Condicionamento} & \textbf{Estado seguro} \\
+\midrule
+\endhead
+JSN TRIG & GPIO1 & Saída & Validar nível de disparo; limitar bordas se necessário. & Baixo \\
+JSN ECHO & GPIO0 & Entrada & Divisor $\leq$ 3,3\,V; confirmar tensão. & Alta impedância \\
+YF entrada & GPIO3 & IRQ & Pull-up 3,3\,V; saída validada. & Entrada \\
+YF saída & GPIO4 & IRQ & Pull-up 3,3\,V; filtro validado. & Entrada \\
+DHT22 DATA & GPIO5 & Bidirecional & Pull-up de 10\,k$\Omega$ a 3,3\,V; cabo curto. & Entrada \\
+Relé/driver & GPIO6 & Saída & Transistor ou módulo compatível; pull-down. & Desligado \\
+LED/buzzer & GPIO7 & Saída & Resistor ou transistor conforme a corrente. & Desligado \\
+\bottomrule
+\end{longtable}
+}
+\normalsize
+
+\begin{longtable}{L{4cm} L{4.2cm} L{6.2cm}}
+\toprule
+\textbf{Estágio} & \textbf{Função} & \textbf{Requisito} \\
+\midrule
+\endhead
+GPIO + pull-down & Garante OFF durante reset/boot & Nível inativo deve desenergizar o driver. \\
+Transistor/driver & Fornece corrente e protege GPIO & Dimensionar corrente e dissipação. \\
+Relé optoisolado/SSR & Separa comando e manobra & Tensão, corrente e categoria compatíveis. \\
+Contator/painel & Comuta a bomba real & Proteção, aterramento e invólucro dimensionados. \\
+Feedback opcional & Confirma estado do contator & Entrada isolada; divergência gera falha. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Desacoplamento, aterramento e queda de energia}
+
+Adicionar 100\,nF próximo a cada sensor e capacitor de reserva no ramo de 5\,V.
+Usar retorno em estrela ou rotas que impeçam a corrente da bobina de compartilhar
+trechos sensíveis com o ESP32. Para bobinas DC, instalar diodo de roda livre;
+para cargas AC, usar módulo e supressão apropriados.
+
+Na queda de energia, o relé perde energização e a bomba deve ir para OFF. No
+retorno, o brown-out do ESP32-C3 garante reset limpo, o pull-down do GPIO6
+mantém a saída inativa e o firmware recarrega o último checkpoint válido,
+permanecendo bloqueado até revalidar permissivos e receber novo comando.
+
+\subsection{Lista técnica de materiais}
+
+{\footnotesize
+\begin{longtable}{L{2cm} L{4cm} C{1.2cm} L{7cm}}
+\toprule
+\textbf{Ref.} & \textbf{Componente} & \textbf{Qtd.} & \textbf{Especificação de seleção} \\
+\midrule
+\endhead
+U1 & ESP32-C3 DevKitM-1 & 1 & Revisão confirmada; alimentação 5\,V; lógica 3,3\,V. \\
+U2 & JSN-SR04T & 1 & Faixa compatível com altura e zona morta. \\
+F1/F2 & YF-S201 & 2 & Faixa compatível e fator $K$ calibrável por canal. \\
+U3 & DHT22/AM2302 & 1 & Medição ambiental e pull-up compatível. \\
+K1 & Relé/driver & 1 & Entrada 3,3\,V e estado seguro no boot. \\
+PS1 & Fonte 5\,V / 2\,A & 1 & Regulada e protegida. \\
+R1/R2 & Divisor ECHO & 2 & Valores calculados e tolerância recomendada $\leq$ 1\%. \\
+C1... & Desacoplamento & 1/sensor & 100\,nF local + reserva no barramento. \\
+FUSE & Fusível de baixa tensão & 1 & Dimensionado após medir a corrente. \\
+\bottomrule
+\end{longtable}
+}
+\normalsize
+
+\subsection{Sequência de testes elétricos}
+
+\begin{longtable}{L{2cm} L{7cm} L{5.5cm}}
+\toprule
+\textbf{Caso} & \textbf{Procedimento} & \textbf{Critério de avanço} \\
+\midrule
+\endhead
+EL-01 & Conferir polaridade, continuidade, curtos e valores sem energia. & Sem curto; esquema e montagem concordam. \\
+EL-02 & Energizar somente a fonte com limite de corrente. & 5\,V dentro da tolerância; consumo esperado. \\
+EL-03 & Adicionar DevKit sem sensores e observar boot/GPIO. & Driver permanece OFF em boot e reset. \\
+EL-04 & Adicionar um sensor por vez e medir níveis lógicos. & Sinais $\leq$ 3,3\,V e leitura estável. \\
+EL-05 & Usar LED ou carga DC segura no lugar da bomba. & Comando e intertravamentos funcionam. \\
+EL-06 & Desconectar sensores e reiniciar. & Saída OFF, evento correto e sem travamento. \\
+EL-07 & Operar 24\,h com sinais reais ou simulados. & Sem aquecimento, reset indevido ou perda de proteção. \\
+\bottomrule
+\end{longtable}
+
+\section{Projeto 3D e instalação detalhados}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.55\textwidth]{images/reservatorio_3d.png}
+\caption{Referência visual do reservatório e do contexto de instalação.}
+\label{fig:reservatorio-3d}
+\end{figure}
+
+\subsection{Catalogação dos modelos}
+
+\begin{longtable}{L{4cm} L{5cm} L{5.2cm}}
+\toprule
+\textbf{Subconjunto} & \textbf{Arquivos ou vistas} & \textbf{Uso} \\
+\midrule
+\endhead
+Reservatório IBC & OBJ/STL e cinco vistas & Contexto, posicionamento e envelope de 1.250\,L. \\
+ESP32-C3 & STEP e renderização & Envelope, furos e conectores. \\
+Caixa eletrônica & Pasta \texttt{vistas\_3d/case} & Proteção, fixação e manutenção. \\
+Sistema hidráulico/bomba & \url{vistas_3d/sistema_hidraulico} & Conexões, bombeamento e fluxo. \\
+Montagem completa & Pastas com e sem textura & Integração física e verificação de interferência. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Metas dimensionais preliminares}
+
+\begin{longtable}{L{5cm} C{3cm} L{6.3cm}}
+\toprule
+\textbf{Parâmetro} & \textbf{Meta inicial} & \textbf{Motivo} \\
+\midrule
+\endhead
+Folga lateral da placa & $\geq$ 5\,mm por lado & Montagem, tolerância de impressão e cabos. \\
+Folga sobre componentes & $\geq$ 8\,mm & Evitar contato com tampa e conectores. \\
+Parede da caixa FDM & 2,4--3,0\,mm & Equilíbrio entre rigidez e tempo de impressão. \\
+Raios internos & $\geq$ 2\,mm & Reduzir concentração de tensão. \\
+Inserto/parafuso & M3 preferencial & Manutenção repetida sem destruir rosca. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Requisitos mecânicos}
+
+\begin{longtable}{L{2cm} L{7cm} L{5.2cm}}
+\toprule
+\textbf{ID} & \textbf{Requisito} & \textbf{Inspeção} \\
+\midrule
+\endhead
+RM-01 & Caixa fora da zona de respingo e sem acúmulo de água. & Vista da instalação e gotejamento controlado. \\
+RM-02 & Cabos laterais ou inferiores, com prensa-cabos e laço de gotejamento. & Inspeção visual e tração leve. \\
+RM-03 & Sensor perpendicular à lâmina e livre de obstáculos. & Gabarito angular e mapa de ecos. \\
+RM-04 & Acesso a USB, reset e bornes sem desmontar o suporte. & Demonstração de manutenção. \\
+RM-05 & Separação entre baixa tensão e potência. & Inspeção e desenho cotado. \\
+RM-06 & PCB presa por espaçadores; cabos sem esforço nas soldas. & Inspeção dos pontos de fixação. \\
+RM-07 & Ventilação e condensação tratadas sem expor a eletrônica. & Justificativa e teste ambiental. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Fabricação e verificação}
+
+\begin{itemize}
+\item Usar PETG ou ASA, camada inicial de 0,20\,mm, três ou quatro perímetros
+      e preenchimento de 20--35\%; validar furos e encaixes com cupom de teste.
+\item Manter tampa, base, suporte externo, suporte do sensor e barreira de
+      potência como subconjuntos revisáveis.
+\item Entregar modelo editável, STEP, STL/3MF com unidades, desenho 2D cotado,
+      BOM mecânica, parâmetros de impressão e registro fotográfico.
+\end{itemize}
+
+\begin{longtable}{L{2cm} L{7cm} L{5.2cm}}
+\toprule
+\textbf{ID} & \textbf{Ensaio} & \textbf{Aceite} \\
+\midrule
+\endhead
+MEC-01 & Interferência CAD com volumes e curso dos conectores. & Zero colisões; tampa fecha sem pressionar cabos. \\
+MEC-02 & Encaixe físico de placa, relé e bornes. & Fixação firme e acesso de serviço. \\
+MEC-03 & Tração leve em cabos e prensa-cabos. & Esforço não chega à solda. \\
+MEC-04 & Gotejamento externo sem energização. & Nenhuma água atinge a eletrônica. \\
+MEC-05 & Leituras em cinco alturas após montagem. & Atende TC-01 sem ecos persistentes. \\
+MEC-06 & Abrir e fechar a tampa dez vezes. & Roscas e junta preservadas. \\
+MEC-07 & Inspeção térmica após duas horas. & Sem deformação ou aquecimento incompatível. \\
+\bottomrule
+\end{longtable}
+
+	\section{Simulações e validação detalhadas}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.88\textwidth]{images/simulacao_mvp.png}
+\caption{Visualização do cenário computacional do MVP.}
+\label{fig:simulacao-mvp}
+\end{figure}
+
+\subsection{Objetivo e limites}
+
+A simulação valida a coerência do modelo hídrico, dos filtros e das regras de
+estado antes da montagem. Ela não comprova precisão de sensores, integridade
+elétrica, estanqueidade ou segurança do acionamento real. Os resultados desta
+seção correspondem ao modelo computacional; ensaios físicos e testes no
+firmware continuam planejados.
+
+\subsection{Modelo matemático}
+
+\[
+V[k+1]=\operatorname{clamp}
+\left(V[k]+(Q_{\mathrm{in}}[k]-Q_{\mathrm{out}}[k])
+\frac{\Delta t}{60},0,V_{\max}\right)
+\]
+\[
+\mathrm{nivel}_{\%}[k]=100\frac{V[k]}{V_{\max}},
+\qquad
+Q_{\mathrm{consumo}}=\max(Q_{\mathrm{out}}-Q_{\mathrm{in}},0)
+\]
+\[
+\mathrm{autonomia}_{h}=
+\frac{V_{\mathrm{util}}}{\mathrm{media\ movel}(Q_{\mathrm{consumo}})}
+\]
+
+O \emph{clamp} evita estados fisicamente impossíveis, mas toda saturação deve
+gerar um marcador de diagnóstico. Para geometria não linear, a relação
+volume--altura deve ser substituída pela tabela de calibração monotônica.
+
+\subsection{Resultados dos nove cenários}
+
+\begin{longtable}{L{1.8cm} L{4.4cm} L{8cm}}
+\toprule
+\textbf{ID} & \textbf{Cenário} & \textbf{Resultado observado} \\
+\midrule
+\endhead
+SIM-01 & Dia nominal & 570\,L ao final de 24\,h; nenhum alerta. \\
+SIM-02 & Fuga persistente & Fuga de 3,2\,L/min por uma hora; alerta após janela de 120\,s; volume final de 378\,L. \\
+SIM-03 & Esvaziamento & Bomba desligada por nível baixo confirmado; recuperação exige novo pedido. \\
+SIM-04 & Sensor intermitente & Uma falha é tolerada; duas consecutivas bloqueiam o comando. \\
+SIM-05 & Eco falso & Ecos de 5 e 480\,cm rejeitados; nenhuma transição por amostra única. \\
+SIM-06 & Baixa vazão & Janela de 1\,s quantiza pulsos; média de 30\,s recupera 0,08\,L/min no modelo ideal. \\
+SIM-07 & Perda de Wi-Fi & Saída permanece ativa durante 30 minutos se os permissivos forem válidos. \\
+SIM-08 & Reinício & Saída inicia OFF e exige novo comando após a liberação. \\
+SIM-09 & Configuração limite & Volume permanece entre 0 e 100\,L na variante; limiares iguais são rejeitados. \\
+\bottomrule
+\end{longtable}
+
+O valor de 0,08\,L/min ilustra a quantização de pulsos abaixo da faixa útil do
+medidor. Os cenários de rede e reinício verificam a saída lógica; reconexão e
+retenção de dados ainda exigem testes próprios.
+
+\subsection{Fenômenos e cenários de injeção}
+
+\begin{longtable}{L{3.3cm} L{6.4cm} L{4.4cm}}
+\toprule
+\textbf{Fenômeno} & \textbf{Injeção no modelo} & \textbf{Uso} \\
+\midrule
+\endhead
+Ruído do nível & Erro aleatório limitado e \emph{outliers} ocasionais & Avaliar mediana e rejeição de faixa. \\
+Zona morta & Distância abaixo do limite marcada como inválida & Confirmar falha segura em tanque cheio. \\
+Timeout ultrassônico & Amostra ausente por janelas & Validar idade do dado e SENSOR INVÁLIDO. \\
+Quantização de vazão & Pulsos inteiros por janela & Analisar baixa vazão e escolha de $\Delta t$. \\
+Fator $K$ incorreto & Erro multiplicativo por canal & Estimar impacto de calibração. \\
+Reset & Perda de RAM em instante definido & Validar checkpoint e recuperação. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Parâmetros-base e sensibilidade}
+
+\begin{longtable}{L{4.4cm} C{3cm} L{6.6cm}}
+\toprule
+\textbf{Parâmetro} & \textbf{Valor-base} & \textbf{Variação} \\
+\midrule
+\endhead
+Capacidade & 1.250\,L & 500, 1.000 e 2.000\,L. \\
+Passo de integração & 10\,s & 1\,s na quantização de pulsos. \\
+Amostragem de nível & 10\,s & 5--60\,s. \\
+Limiar crítico & Configurado & $\pm$5\% do volume útil. \\
+Histerese & Não nula & 0\%, 2\% e 5\%. \\
+Fuga artificial & 3,2\,L/min por 60\,min & 1--5\,L/min; 5--120\,min. \\
+Fator nominal & 450 pulsos/L & Variação por calibração e lote. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Métricas e oráculos}
+
+\begin{longtable}{L{4cm} L{6cm} L{4.3cm}}
+\toprule
+\textbf{Métrica} & \textbf{Cálculo} & \textbf{Aceite} \\
+\midrule
+\endhead
+Conservação de massa & $\left|V_f-V_i-\sum(Q_{\mathrm{in}}-Q_{\mathrm{out}})\Delta t\right|$ & Compatível com passo e arredondamento. \\
+Limites físicos & $\min(V)$ e $\max(V)$ & $0\leq V\leq V_{\max}$ em todas as amostras. \\
+Tempo de detecção & $t_{\mathrm{alerta}}-t_{\mathrm{falha}}$ & Janela configurada mais no máximo um ciclo. \\
+Falso positivo & Alertas sem evento injetado & Zero nos cenários nominais. \\
+Falso negativo & Evento sem alerta & Zero para eventos acima da especificação. \\
+Erro de autonomia & $\left|\mathrm{estimada-real}\right|/\mathrm{real}$ & $\leq$5\% no consumo constante. \\
+Recuperação & Tempo após falha, rede ou reset & Conforme requisito, sem energização insegura. \\
+\bottomrule
+\end{longtable}
+
+O teste deve falhar se ocorrer NaN, infinito, volume fora da faixa, transição
+não prevista ou saída ON sem permissivo. Os limites contínuos devem usar
+tolerância explícita, nunca igualdade exata.
+
+\subsection{Matriz requisito--simulação}
+
+\begin{longtable}{L{3.2cm} L{4.5cm} L{6.6cm}}
+\toprule
+\textbf{Requisito} & \textbf{Simulações} & \textbf{Evidência} \\
+\midrule
+\endhead
+RF-01/RF-10 & SIM-05 e SIM-09 & Curva, flags de validade e limites. \\
+RF-02 & SIM-06 e SIM-09 & Pulsos, vazão e totalizadores. \\
+RF-04 & SIM-01 e SIM-03 & Série estimada versus referência. \\
+RF-05 & SIM-01 e SIM-02 & Tempos de alerta e ausência de falso positivo. \\
+RF-06/RF-07 & SIM-03, SIM-04 e SIM-08 & Log de permissivos e saída. \\
+RF-08 & SIM-08 & Estado antes/depois e tolerância do checkpoint. \\
+RNF-04 & SIM-04, SIM-05, SIM-07 e SIM-08 & Recuperação e ausência de travamento. \\
+\bottomrule
+\end{longtable}
+
+\subsection{Execução reproduzível}
+
+Cada execução deve registrar versão ou hash do modelo, versão das regras,
+capacidade, limiares, janelas, fatores $K$, offsets, passo de tempo, semente
+aleatória, identificador do cenário e data/hora com fuso. A saída deve conter
+volume, autonomia, estado, permissivos, saída e códigos de evento, além dos
+arquivos CSV/JSON, log de transições, gráficos com unidades e comando de
+reprodução.
+
+\subsection{Plano de Hardware-in-the-Loop}
+
+Após o modelo computacional, os mesmos cenários devem ser reaplicados ao firmware
+real usando gerador de pulsos, entradas controladas e servidor local. Devem ser
+medidos: latência de bloqueio após nível crítico, reconexão Wi-Fi com \emph{backoff}
+de 5--60\,s, rejeição HTTP 401, recuperação da NVS após corte abrupto e
+comportamento de boot. A sequência de validação é:
+
+\begin{longtable}{L{3cm} L{5cm} L{5.8cm}}
+\toprule
+\textbf{Fase} & \textbf{Injeção} & \textbf{Aceite} \\
+\midrule
+\endhead
+SIL & Funções no computador & Oráculos matemáticos atendidos. \\
+HIL lógico & Pulsos e tempos simulados nos GPIO & Regras equivalentes ao SIL. \\
+Bancada hidráulica & Volumes conhecidos e vazão real & TC-01 e TC-02 atendidos. \\
+Integração segura & Driver com carga de baixa tensão & TC-06 e TC-08 atendidos. \\
+\bottomrule
+\end{longtable}
+
+	\section*{Conclusão}
+	\addcontentsline{toc}{section}{Conclusão}
+
+	A proposta consolidada transforma o material inicial em um projeto
+	verificável. A arquitetura preserva a ambição de gestão inteligente de água,
+	mas estabelece um MVP coerente com tempo, orçamento e evidências disponíveis.
+	O próximo marco é a montagem de bancada e a execução formal dos casos de
+	teste.
+
+	% ==========================================================
+	\section*{Referências técnicas}
+	\addcontentsline{toc}{section}{Referências técnicas}
+
+	\begin{enumerate}
+		\item Espressif Systems. \emph{ESP32-C3-DevKitM-1 User Guide}. Documentação oficial, acesso em 09/12/2026. \url{https://docs.espressif.com/projects/esp-dev-kits/en/latest/esp32c3/esp32-c3-devkitm-1/user_guide.html}
+		\item JSN. \emph{JSN-SR04T Ultrasonic Distance Measurement Instruction Manual}. Especificações de alimentação, faixa e sinais.
+		\item YF-S201. \emph{Hall Effect Water Flow Sensor Datasheet}. Relação típica $F = 7{,}5 \times Q$ e cerca de 450 pulsos/L; confirmar o lote adquirido.
+		\item Aosong. \emph{AM2302/DHT22 Temperature and Humidity Sensor Datasheet}.
+		\item Arquivos fornecidos pela equipe: pré-projeto em prancha, diagrama conceitual e modelos 3D do ESP32-C3 e reservatório IBC.
+	\end{enumerate}
+
+	\section*{Controle de versão}
+	\addcontentsline{toc}{section}{Controle de versão}
+
+	\begin{longtable}{C{2cm} C{3cm} L{9.5cm}}
+		\toprule
+		\textbf{Versão} & \textbf{Data} & \textbf{Alteração} \\
+		\midrule
+		1.0 & 09/12/2026 & Consolidação dos requisitos; correção de escopo; inclusão de arquitetura, esquemático, 3D, simulação, orçamento, testes e riscos. \\
+		\bottomrule
+	\end{longtable}
+
+\end{document}

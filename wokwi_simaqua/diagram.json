@@ -1,0 +1,398 @@
+{
+  "version": 1,
+  "author": "Projeto SIMAQUA",
+  "editor": "wokwi",
+  "parts": [
+    {
+      "type": "board-esp32-c3-devkitm-1",
+      "id": "esp",
+      "top": 170,
+      "left": 390,
+      "attrs": {}
+    },
+    {
+      "type": "wokwi-hc-sr04",
+      "id": "nivel",
+      "top": -30,
+      "left": 30,
+      "attrs": {
+        "distance": "34"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_echo_1k",
+      "top": 75,
+      "left": 220,
+      "rotate": 90,
+      "attrs": {
+        "value": "1000"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_echo_2k",
+      "top": 145,
+      "left": 220,
+      "rotate": 90,
+      "attrs": {
+        "value": "2000"
+      }
+    },
+    {
+      "type": "wokwi-dht22",
+      "id": "ambiente",
+      "top": -25,
+      "left": 720,
+      "attrs": {
+        "temperature": "27",
+        "humidity": "62"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_dht_pullup",
+      "top": 85,
+      "left": 660,
+      "rotate": 90,
+      "attrs": {
+        "value": "10000"
+      }
+    },
+    {
+      "type": "wokwi-clock-generator",
+      "id": "vazao_entrada",
+      "top": 245,
+      "left": 25,
+      "attrs": {
+        "frequency": "30"
+      }
+    },
+    {
+      "type": "wokwi-clock-generator",
+      "id": "vazao_saida",
+      "top": 355,
+      "left": 25,
+      "attrs": {
+        "frequency": "15"
+      }
+    },
+    {
+      "type": "wokwi-relay-module",
+      "id": "rele_bomba",
+      "top": 225,
+      "left": 735,
+      "attrs": {
+        "transistor": "pnp"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_carga",
+      "top": 315,
+      "left": 900,
+      "rotate": 90,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "bomba_simulada",
+      "top": 405,
+      "left": 905,
+      "attrs": {
+        "color": "blue",
+        "label": "Bomba (carga simulada)"
+      }
+    },
+    {
+      "type": "wokwi-resistor",
+      "id": "r_status",
+      "top": 465,
+      "left": 505,
+      "rotate": 90,
+      "attrs": {
+        "value": "220"
+      }
+    },
+    {
+      "type": "wokwi-led",
+      "id": "led_status",
+      "top": 555,
+      "left": 510,
+      "attrs": {
+        "color": "green",
+        "label": "Estado do sistema"
+      }
+    },
+    {
+      "type": "wokwi-logic-analyzer",
+      "id": "analisador",
+      "top": 510,
+      "left": 35,
+      "attrs": {
+        "channelNames": "TRIG,ECHO,VAZAO_IN,VAZAO_OUT,RELE,STATUS,D6,D7",
+        "bufferSize": "100000"
+      }
+    }
+  ],
+  "connections": [
+    [
+      "esp:TX",
+      "$serialMonitor:RX",
+      "",
+      []
+    ],
+    [
+      "esp:RX",
+      "$serialMonitor:TX",
+      "",
+      []
+    ],
+    [
+      "nivel:VCC",
+      "esp:5V.2",
+      "red",
+      [
+        "h90",
+        "v-45"
+      ]
+    ],
+    [
+      "nivel:GND",
+      "esp:GND.1",
+      "black",
+      [
+        "h70",
+        "v90"
+      ]
+    ],
+    [
+      "nivel:TRIG",
+      "esp:1",
+      "green",
+      [
+        "h130",
+        "v110"
+      ]
+    ],
+    [
+      "nivel:ECHO",
+      "r_echo_1k:1",
+      "green",
+      [
+        "h35"
+      ]
+    ],
+    [
+      "r_echo_1k:2",
+      "esp:0",
+      "green",
+      [
+        "v15",
+        "h120"
+      ]
+    ],
+    [
+      "r_echo_1k:2",
+      "r_echo_2k:1",
+      "green",
+      []
+    ],
+    [
+      "r_echo_2k:2",
+      "esp:GND.1",
+      "black",
+      [
+        "v25",
+        "h100"
+      ]
+    ],
+    [
+      "ambiente:VCC",
+      "esp:3V3.1",
+      "red",
+      [
+        "v-35",
+        "h-100"
+      ]
+    ],
+    [
+      "ambiente:GND",
+      "esp:GND.1",
+      "black",
+      [
+        "h-80",
+        "v95"
+      ]
+    ],
+    [
+      "ambiente:SDA",
+      "esp:5",
+      "green",
+      [
+        "v75",
+        "h-90"
+      ]
+    ],
+    [
+      "ambiente:SDA",
+      "r_dht_pullup:1",
+      "green",
+      []
+    ],
+    [
+      "r_dht_pullup:2",
+      "esp:3V3.1",
+      "red",
+      [
+        "v-30"
+      ]
+    ],
+    [
+      "vazao_entrada:CLK",
+      "esp:3",
+      "green",
+      [
+        "h180"
+      ]
+    ],
+    [
+      "vazao_saida:CLK",
+      "esp:4",
+      "green",
+      [
+        "h200"
+      ]
+    ],
+    [
+      "rele_bomba:VCC",
+      "esp:5V.2",
+      "red",
+      [
+        "v-55",
+        "h-65"
+      ]
+    ],
+    [
+      "rele_bomba:GND",
+      "esp:GND.1",
+      "black",
+      [
+        "v100",
+        "h-80"
+      ]
+    ],
+    [
+      "rele_bomba:IN",
+      "esp:6",
+      "blue",
+      [
+        "h-75"
+      ]
+    ],
+    [
+      "rele_bomba:COM",
+      "esp:5V.2",
+      "red",
+      [
+        "v-75",
+        "h-100"
+      ]
+    ],
+    [
+      "rele_bomba:NO",
+      "r_carga:1",
+      "blue",
+      [
+        "h35"
+      ]
+    ],
+    [
+      "r_carga:2",
+      "bomba_simulada:A",
+      "blue",
+      []
+    ],
+    [
+      "bomba_simulada:C",
+      "esp:GND.1",
+      "black",
+      [
+        "v55",
+        "h-320"
+      ]
+    ],
+    [
+      "esp:7",
+      "r_status:1",
+      "yellow",
+      [
+        "v60"
+      ]
+    ],
+    [
+      "r_status:2",
+      "led_status:A",
+      "yellow",
+      []
+    ],
+    [
+      "led_status:C",
+      "esp:GND.1",
+      "black",
+      [
+        "v30",
+        "h-60"
+      ]
+    ],
+    [
+      "esp:1",
+      "analisador:D0",
+      "purple",
+      []
+    ],
+    [
+      "esp:0",
+      "analisador:D1",
+      "purple",
+      []
+    ],
+    [
+      "esp:3",
+      "analisador:D2",
+      "purple",
+      []
+    ],
+    [
+      "esp:4",
+      "analisador:D3",
+      "purple",
+      []
+    ],
+    [
+      "esp:6",
+      "analisador:D4",
+      "purple",
+      []
+    ],
+    [
+      "esp:7",
+      "analisador:D5",
+      "purple",
+      []
+    ],
+    [
+      "analisador:GND",
+      "esp:GND.1",
+      "black",
+      []
+    ]
+  ],
+  "serialMonitor": {
+    "display": "terminal",
+    "convertEol": true
+  },
+  "dependencies": {}
+}

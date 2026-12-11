@@ -1,0 +1,8 @@
+funcao,gpio
+"Nivel - ECHO apos divisor 5V/3,3V",0
+Nivel - TRIG,1
+Vazao de entrada - pulsos,3
+Vazao de saida - pulsos,4
+DHT22 - dados,5
+Rele da bomba,6
+LED de estado,7

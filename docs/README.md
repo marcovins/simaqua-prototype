@@ -49,6 +49,22 @@ node test/check_dashboard.mjs
 
 Para compilar o firmware, consulte as instruções no [README principal](../README.md).
 
+## Simulações reproduzíveis
+
+O notebook [simulacao_mvp.ipynb](../simulacoes/simulacao_mvp.ipynb) reproduz o
+cenário de 24 horas usado no relatório: reservatório de 1.250 L, duas
+reposições, picos de consumo e fuga artificial entre 14:00 e 15:00. O modelo
+usa uma semente fixa e inclui oráculos para limites físicos e detecção da fuga.
+
+O diagrama eletrônico executável no Wokwi está em [`wokwi_simaqua/`](../wokwi_simaqua/),
+e o notebook que o gera é [`gerar_esquematico_wokwi.ipynb`](../gerar_esquematico_wokwi.ipynb).
+As vistas dos modelos são geradas por
+[`gerar_vistas_3d.ipynb`](../gerar_vistas_3d.ipynb).
+
+Para executar o notebook de simulação, abra-o em Jupyter/Google Colab e execute
+as células em ordem. Apenas a célula de visualização requer Matplotlib; os
+resultados numéricos usam somente a biblioteca padrão do Python.
+
 ## Modelos 3D
 
 Os arquivos de origem estão em [`3d/`](../3d/) e as vistas renderizadas em
@@ -94,6 +110,8 @@ e módulo de relé.
 ## Documentação técnica
 
 - [Relatório final em PDF](../output/pdf/SIMAQUA_documentacao_final.pdf)
+- [Relatório final detalhado em PDF](../output/arquivo_final/documento_final.pdf)
+- [Fonte LaTeX do relatório detalhado](../output/arquivo_final/documento_final.tex)
 - [Diagrama conceitual em PDF](../diagrama_conceitual.pdf)
 
 ## Segurança de montagem
