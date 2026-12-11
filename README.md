@@ -25,7 +25,7 @@ estão no [guia do projeto](docs/README.md).
 cmake -S . -B build
 cmake --build build
 ctest --test-dir build --output-on-failure
-node tools/check_dashboard.mjs
+node test/check_dashboard.mjs
 ```
 
 ## Configuração do ESP32-C3

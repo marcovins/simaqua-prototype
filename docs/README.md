@@ -44,7 +44,7 @@ Para executar a validação no computador:
 cmake -S . -B build
 cmake --build build
 ctest --test-dir build --output-on-failure
-node tools/check_dashboard.mjs
+node test/check_dashboard.mjs
 ```
 
 Para compilar o firmware, consulte as instruções no [README principal](../README.md).
@@ -94,7 +94,6 @@ e módulo de relé.
 ## Documentação técnica
 
 - [Relatório final em PDF](../output/pdf/SIMAQUA_documentacao_final.pdf)
-- [Checklist de submissão](../output/pdf/CHECKLIST_SUBMISSAO.md)
 - [Diagrama conceitual em PDF](../diagrama_conceitual.pdf)
 
 ## Segurança de montagem
